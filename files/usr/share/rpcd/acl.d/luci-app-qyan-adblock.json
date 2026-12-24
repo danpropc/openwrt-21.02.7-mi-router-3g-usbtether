@@ -1,0 +1,11 @@
+{
+	"luci-app-qyan-adblock": {
+		"description": "Grant UCI access for Qyan Adblock Manager",
+		"read": {
+			"uci": [ "adblock" ]
+		},
+		"write": {
+			"uci": [ "adblock" ]
+		}
+	}
+}

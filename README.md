@@ -17,7 +17,7 @@ Firmware OpenWrt **21.02.7** (`ramips/mt7621`) build tự động qua GitHub Act
 | **Giao diện mặc định** | **Argon Theme (`v2.2.9.4`)** + *Argon Config* (kèm Material & OpenWrt-2020) |
 | **Tự động chuyển mạng** | **Multi-WAN Failover (`mwan3`)**: ưu tiên **WAN** → tự chuyển sang **USB** sau ~4–6s khi mất mạng |
 | **Quản lý thiết bị & Tốc độ** | Mục riêng **Quản lý thiết bị → Thiết bị & Tốc độ mạng** (thanh kéo tốc độ chung + giới hạn từng máy theo MAC) |
-| **Chặn quảng cáo toàn mạng** | **Adblock (`adblock` + `luci-app-adblock`)** bật sẵn bộ lọc Việt Nam (*hostsVN*) + AdGuard + AdAway + ép DNS |
+| **Chặn quảng cáo toàn mạng** | Mục riêng **Chặn quảng cáo → Quản lý chặn quảng cáo** (bật sẵn *hostsVN* + AdGuard + AdAway + ép DNS) |
 
 ## Các gói & tính năng tích hợp sẵn
 
@@ -39,10 +39,10 @@ Android 13–15 / ColorOS 15 ưu tiên **CDC-NCM** (nhanh hơn, ít tốn CPU h�
 - `usbutils` (`lsusb`)
 
 ### 3. Chặn quảng cáo, Quản lý thiết bị & Tốc độ, Tự động chuyển mạng, Giao diện đẹp
-- **Chặn quảng cáo toàn mạng DNS (`adblock` + `luci-app-adblock`)**:
-  - Bật sẵn bộ lọc tối ưu cho Việt Nam & Mobile: `reg_vn` (*hostsVN* chặn quảng cáo báo/app/Smart TV VN), `adguard`, `adaway`, `yoyo`, `disconnect`.
-  - Bật sẵn **Ép DNS (`adb_forcedns=1`)** để chặn cả thiết bị/app tự đặt DNS cứng, tự chạy khi kết nối WAN hoặc USB Tethering và tự cập nhật mỗi 04:00 sáng.
-  - Bật/tắt nhanh, xem báo cáo domain bị chặn và bấm 1 chạm **Whitelist** tại **Services → Adblock**.
+- **Mục riêng `Chặn quảng cáo → Quản lý chặn quảng cáo`** trên thanh menu LuCI (`http://192.168.30.1`):
+  - Bật/tắt, tạm dừng/tiếp tục và cập nhật bộ lọc 1 chạm, xem ngay tổng số tên miền đang chặn.
+  - Chọn nhanh trong 12 bộ lọc tuyển chọn (mặc định bật `reg_vn` *hostsVN*, `adguard`, `adaway`, `yoyo`, `disconnect`; có sẵn `oisd_basic`, `anti_ad`, `android_tracking`, `smarttv_tracking`, `oisd_nsfw`, v.v.).
+  - Công tắc **Ép DNS (`adb_forcedns`)**, **SafeSearch**, **Ghi báo cáo DNS**, quản lý **Whitelist / Blacklist** trực tiếp và quét báo cáo tên miền bị chặn để cho phép 1 chạm (tự chạy trên cả WAN lẫn USB Tethering và tự cập nhật mỗi 04:00 sáng).
 - **Mục riêng `Quản lý thiết bị → Thiết bị & Tốc độ mạng`** trên thanh menu LuCI (`http://192.168.30.1`):
   - **Thanh kéo điều chỉnh tốc độ mạng chung ở trên cùng** cho tất cả thiết bị (bật/tắt nhanh, chọn *Mỗi thiết bị tối đa X Mbps* hoặc *Tổng băng thông chung cả mạng*, thanh kéo Download & Upload kèm nút chọn nhanh `5M`/`10M`/`20M`/`50M`/`100M`).
   - **Danh sách thiết bị trực quan theo địa chỉ MAC**: hiển thị trạng thái Online/Offline, băng tần Wi-Fi 5GHz/2.4GHz + tín hiệu dBm hoặc LAN, IP và địa chỉ MAC (bấm để sao chép).

@@ -1,0 +1,718 @@
+<%+header%>
+
+<style>
+.qab-wrap {
+	max-width: 1120px;
+	margin: 0 auto;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.qab-card {
+	background: rgba(255, 255, 255, 0.92);
+	border: 1px solid rgba(94, 114, 228, 0.16);
+	border-radius: 14px;
+	padding: 20px;
+	margin-bottom: 18px;
+	box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+	.qab-card {
+		background: rgba(30, 34, 48, 0.88);
+		border-color: rgba(129, 140, 248, 0.22);
+		color: #e5e7eb;
+	}
+}
+body[data-theme="dark"] .qab-card,
+.dark .qab-card {
+	background: rgba(30, 34, 48, 0.88);
+	border-color: rgba(129, 140, 248, 0.22);
+	color: #e5e7eb;
+}
+.qab-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.qab-title {
+	margin: 0;
+	font-size: 1.22rem;
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.qab-sub {
+	font-size: 0.85rem;
+	opacity: 0.74;
+	margin-top: 3px;
+}
+.qab-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 0.78rem;
+	font-weight: 700;
+	padding: 4px 10px;
+	border-radius: 999px;
+	background: rgba(148, 163, 184, 0.18);
+}
+.qab-badge-ok   { background: rgba(16, 185, 129, 0.16); color: #059669; }
+.qab-badge-warn { background: rgba(245, 158, 11, 0.18); color: #d97706; }
+.qab-badge-run  { background: rgba(94, 114, 228, 0.18); color: #4f46e5; }
+.qab-badge-off  { background: rgba(239, 68, 68, 0.16); color: #dc2626; }
+.qab-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	user-select: none;
+	font-weight: 600;
+}
+.qab-switch input { display: none; }
+.qab-switch-track {
+	width: 46px;
+	height: 25px;
+	background: #cbd5e1;
+	border-radius: 999px;
+	position: relative;
+	transition: background 0.2s;
+	flex-shrink: 0;
+}
+.qab-switch-track::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 19px;
+	height: 19px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+	transition: transform 0.2s;
+}
+.qab-switch input:checked + .qab-switch-track { background: #5e72e4; }
+.qab-switch input:checked + .qab-switch-track::after { transform: translateX(21px); }
+.qab-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.qab-stat {
+	background: rgba(94, 114, 228, 0.06);
+	border: 1px solid rgba(94, 114, 228, 0.12);
+	border-radius: 12px;
+	padding: 13px 15px;
+}
+.qab-stat-val {
+	font-size: 1.38rem;
+	font-weight: 800;
+	line-height: 1.2;
+	word-break: break-word;
+}
+.qab-stat-lbl {
+	font-size: 0.8rem;
+	opacity: 0.72;
+	margin-top: 4px;
+}
+.qab-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+.qab-btn {
+	border: none;
+	border-radius: 9px;
+	padding: 8px 15px;
+	font-size: 0.87rem;
+	font-weight: 600;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	transition: opacity 0.15s, transform 0.1s;
+}
+.qab-btn:hover { opacity: 0.92; }
+.qab-btn:active { transform: scale(0.98); }
+.qab-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.qab-btn-primary { background: #5e72e4; color: #fff; }
+.qab-btn-success { background: #10b981; color: #fff; }
+.qab-btn-warning { background: #f59e0b; color: #fff; }
+.qab-btn-danger  { background: #ef4444; color: #fff; }
+.qab-btn-ghost   { background: rgba(148, 163, 184, 0.18); color: inherit; }
+.qab-btn-sm      { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
+.qab-opts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+	gap: 12px;
+	margin-bottom: 18px;
+}
+.qab-opt-box {
+	background: rgba(94, 114, 228, 0.05);
+	border: 1px solid rgba(94, 114, 228, 0.12);
+	border-radius: 12px;
+	padding: 12px 14px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.qab-sources {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+	gap: 10px;
+	margin-bottom: 16px;
+}
+.qab-src-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 11px 13px;
+	border: 1px solid rgba(148, 163, 184, 0.28);
+	border-radius: 11px;
+	cursor: pointer;
+	transition: border-color 0.15s, background 0.15s;
+}
+.qab-src-item.checked {
+	border-color: #5e72e4;
+	background: rgba(94, 114, 228, 0.08);
+}
+.qab-src-item input {
+	margin-top: 3px;
+	accent-color: #5e72e4;
+	width: 16px;
+	height: 16px;
+	cursor: pointer;
+}
+.qab-src-name {
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+.qab-src-desc {
+	font-size: 0.78rem;
+	opacity: 0.74;
+	margin-top: 2px;
+}
+.qab-two-col {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 16px;
+}
+.qab-input-row {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+.qab-input {
+	flex: 1;
+	padding: 8px 11px !important;
+	border-radius: 9px !important;
+	border: 1px solid rgba(94, 114, 228, 0.3) !important;
+	font-size: 0.88rem;
+}
+.qab-domain-list {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	max-height: 280px;
+	overflow-y: auto;
+}
+.qab-domain-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 8px 11px;
+	border-radius: 9px;
+	background: rgba(148, 163, 184, 0.11);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.84rem;
+	word-break: break-all;
+}
+.qab-toast {
+	position: fixed;
+	bottom: 22px;
+	right: 22px;
+	background: #1e293b;
+	color: #fff;
+	padding: 11px 18px;
+	border-radius: 10px;
+	font-size: 0.88rem;
+	font-weight: 600;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+	opacity: 0;
+	transform: translateY(10px);
+	pointer-events: none;
+	transition: all 0.25s;
+	z-index: 9999;
+}
+.qab-toast.show {
+	opacity: 1;
+	transform: translateY(0);
+}
+</style>
+
+<div class="qab-wrap">
+	<!-- TOP STATUS & QUICK CONTROLS -->
+	<div class="qab-card">
+		<div class="qab-header">
+			<div>
+				<h2 class="qab-title">
+					<span>🛡 Quản lý chặn quảng cáo toàn mạng</span>
+					<span id="ab-status-badge" class="qab-badge">Đang kiểm tra...</span>
+				</h2>
+				<div class="qab-sub">
+					Chặn quảng cáo, tracker và mã độc ở mức DNS cho mọi thiết bị kết nối Wi-Fi &amp; LAN (tự chạy trên cả WAN và USB Tethering).
+				</div>
+			</div>
+			<label class="qab-switch">
+				<input type="checkbox" id="ab-enabled">
+				<span class="qab-switch-track"></span>
+				<span id="ab-enabled-lbl">Đang bật</span>
+			</label>
+		</div>
+
+		<div class="qab-stats">
+			<div class="qab-stat">
+				<div class="qab-stat-val" id="stat-domains">0</div>
+				<div class="qab-stat-lbl">Tên miền quảng cáo đang chặn</div>
+			</div>
+			<div class="qab-stat">
+				<div class="qab-stat-val" id="stat-sources">0</div>
+				<div class="qab-stat-lbl">Nguồn bộ lọc đang hoạt động</div>
+			</div>
+			<div class="qab-stat">
+				<div class="qab-stat-val" id="stat-lastrun" style="font-size:0.95rem; font-weight:700;">-</div>
+				<div class="qab-stat-lbl">Cập nhật lần cuối</div>
+			</div>
+		</div>
+
+		<div class="qab-actions">
+			<button type="button" id="btn-reload" class="qab-btn qab-btn-primary">🔄 Cập nhật bộ lọc ngay</button>
+			<button type="button" id="btn-suspend" class="qab-btn qab-btn-warning">⏸ Tạm dừng chặn</button>
+			<button type="button" id="btn-resume" class="qab-btn qab-btn-success" style="display:none;">▶ Tiếp tục chặn</button>
+			<button type="button" id="btn-refresh" class="qab-btn qab-btn-ghost">↻ Làm mới trạng thái</button>
+		</div>
+	</div>
+
+	<!-- OPTIONS & BLOCKLIST SOURCES -->
+	<div class="qab-card">
+		<div class="qab-header">
+			<div>
+				<h2 class="qab-title">⚙ Tùy chọn &amp; Bộ lọc quảng cáo</h2>
+				<div class="qab-sub">Chọn các nguồn lọc phù hợp (khuyên giữ hostsVN + AdGuard + AdAway + Yoyo + Disconnect để chặn mạnh và ít chặn nhầm).</div>
+			</div>
+			<button type="button" id="btn-save-cfg" class="qab-btn qab-btn-primary">💾 Lưu &amp; Cập nhật bộ lọc</button>
+		</div>
+
+		<div class="qab-opts">
+			<div class="qab-opt-box">
+				<div>
+					<div style="font-weight:700; font-size:0.9rem;">Ép DNS qua Router (Force DNS)</div>
+					<div class="qab-sub">Chặn cả thiết bị/Smart TV tự gán cứng 8.8.8.8 / 1.1.1.1</div>
+				</div>
+				<label class="qab-switch">
+					<input type="checkbox" id="ab-forcedns">
+					<span class="qab-switch-track"></span>
+				</label>
+			</div>
+
+			<div class="qab-opt-box">
+				<div>
+					<div style="font-weight:700; font-size:0.9rem;">Bật SafeSearch</div>
+					<div class="qab-sub">Lọc kết quả người lớn trên Google / Bing / YouTube</div>
+				</div>
+				<label class="qab-switch">
+					<input type="checkbox" id="ab-safesearch">
+					<span class="qab-switch-track"></span>
+				</label>
+			</div>
+
+			<div class="qab-opt-box">
+				<div>
+					<div style="font-weight:700; font-size:0.9rem;">Ghi báo cáo DNS</div>
+					<div class="qab-sub">Xem tên miền bị chặn bên dưới để dễ mở ngoại lệ</div>
+				</div>
+				<label class="qab-switch">
+					<input type="checkbox" id="ab-report">
+					<span class="qab-switch-track"></span>
+				</label>
+			</div>
+		</div>
+
+		<div id="ab-sources-grid" class="qab-sources"></div>
+	</div>
+
+	<!-- WHITELIST & BLACKLIST -->
+	<div class="qab-two-col">
+		<div class="qab-card">
+			<h3 class="qab-title" style="font-size:1.05rem; margin-bottom:4px;">✅ Danh sách cho phép (Whitelist)</h3>
+			<div class="qab-sub" style="margin-bottom:12px;">Tên miền thêm vào đây sẽ KHÔNG bao giờ bị chặn.</div>
+			<div class="qab-input-row">
+				<input type="text" id="wl-input" class="qab-input" placeholder="VD: s.shopee.vn">
+				<button type="button" id="btn-wl-add" class="qab-btn qab-btn-success">+ Thêm</button>
+			</div>
+			<div id="wl-list" class="qab-domain-list"></div>
+		</div>
+
+		<div class="qab-card">
+			<h3 class="qab-title" style="font-size:1.05rem; margin-bottom:4px;">⛔ Danh sách chặn thủ công (Blacklist)</h3>
+			<div class="qab-sub" style="margin-bottom:12px;">Chặn tuyệt đối bất kỳ tên miền nào bạn muốn.</div>
+			<div class="qab-input-row">
+				<input type="text" id="bl-input" class="qab-input" placeholder="VD: ads.example.com">
+				<button type="button" id="btn-bl-add" class="qab-btn qab-btn-danger">+ Chặn</button>
+			</div>
+			<div id="bl-list" class="qab-domain-list"></div>
+		</div>
+	</div>
+
+	<!-- DNS BLOCK REPORT -->
+	<div class="qab-card">
+		<div class="qab-header">
+			<div>
+				<h2 class="qab-title">📊 Báo cáo tên miền bị chặn gần đây</h2>
+				<div class="qab-sub" id="rep-summary">Bấm nút bên cạnh để quét báo cáo các tên miền quảng cáo vừa bị chặn.</div>
+			</div>
+			<button type="button" id="btn-load-report" class="qab-btn qab-btn-primary">📊 Quét báo cáo mới</button>
+		</div>
+		<div id="rep-list" class="qab-domain-list">
+			<div style="text-align:center; padding:18px; opacity:0.65;">Chưa tải báo cáo. Bấm "Quét báo cáo mới" để xem.</div>
+		</div>
+	</div>
+</div>
+
+<div id="qab-toast" class="qab-toast"></div>
+
+<script>
+(function() {
+	var TOKEN = '<%=luci.dispatcher.context.authtoken or ""%>' || (window.L && L.env && L.env.token) || '';
+	var URL_STATUS = '<%=luci.dispatcher.build_url("admin", "qyan_adblock", "api_status")%>';
+	var URL_ACTION = '<%=luci.dispatcher.build_url("admin", "qyan_adblock", "api_action")%>';
+	var URL_SAVE   = '<%=luci.dispatcher.build_url("admin", "qyan_adblock", "api_save_config")%>';
+	var URL_LIST   = '<%=luci.dispatcher.build_url("admin", "qyan_adblock", "api_list")%>';
+	var URL_REPORT = '<%=luci.dispatcher.build_url("admin", "qyan_adblock", "api_report")%>';
+
+	var SOURCES_CATALOG = [
+		{ id: 'reg_vn',           name: 'hostsVN (Việt Nam)',    desc: 'Chặn quảng cáo báo chí, app & Smart TV Việt Nam' },
+		{ id: 'adguard',          name: 'AdGuard DNS',           desc: 'Bộ lọc quảng cáo web & app toàn cầu, ít chặn nhầm' },
+		{ id: 'adaway',           name: 'AdAway (Android)',      desc: 'Tối ưu chặn quảng cáo trong ứng dụng Android' },
+		{ id: 'yoyo',             name: 'Peter Lowe (Yoyo)',     desc: 'Danh sách máy chủ quảng cáo nhẹ, ổn định' },
+		{ id: 'disconnect',       name: 'Disconnect',            desc: 'Chặn quảng cáo độc hại & malvertising' },
+		{ id: 'oisd_basic',       name: 'OISD Basic',            desc: 'Bộ lọc phổ biến cân bằng giữa mạnh và an toàn' },
+		{ id: 'anti_ad',          name: 'anti-AD (Châu Á)',      desc: 'Chặn quảng cáo ứng dụng châu Á / OPPO / Xiaomi' },
+		{ id: 'adguard_tracking', name: 'AdGuard Tracking',      desc: 'Chặn tracker ẩn CNAME theo dõi người dùng' },
+		{ id: 'android_tracking', name: 'Android Tracking',      desc: 'Chặn thu thập dữ liệu nền trên Android' },
+		{ id: 'smarttv_tracking', name: 'Smart TV Tracking',     desc: 'Chặn quảng cáo & telemetry trên Smart TV' },
+		{ id: 'stevenblack',      name: 'StevenBlack',           desc: 'Tổng hợp danh sách quảng cáo & mã độc phổ biến' },
+		{ id: 'oisd_nsfw',        name: 'OISD NSFW (18+)',       desc: 'Chặn trang web nội dung 18+ / người lớn' }
+	];
+
+	var pollTimer = null;
+
+	function showToast(msg, isErr) {
+		var t = document.getElementById('qab-toast');
+		t.textContent = msg;
+		t.style.background = isErr ? '#dc2626' : '#1e293b';
+		t.classList.add('show');
+		clearTimeout(t._timer);
+		t._timer = setTimeout(function() { t.classList.remove('show'); }, 3200);
+	}
+
+	function postForm(url, data) {
+		var body = new URLSearchParams();
+		body.append('token', TOKEN);
+		Object.keys(data).forEach(function(k) { body.append(k, String(data[k])); });
+		return fetch(url, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body.toString(),
+			credentials: 'same-origin'
+		}).then(function(r) { return r.json(); });
+	}
+
+	function esc(s) {
+		return String(s || '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;');
+	}
+
+	function fmtNum(n) {
+		var v = parseInt(n, 10);
+		if (isNaN(v)) return String(n || '0');
+		return v.toLocaleString('vi-VN');
+	}
+
+	function renderSources(selectedArr) {
+		var sel = {};
+		(selectedArr || []).forEach(function(s) { sel[s] = true; });
+		var grid = document.getElementById('ab-sources-grid');
+		grid.innerHTML = SOURCES_CATALOG.map(function(s) {
+			var on = !!sel[s.id];
+			return '' +
+			'<label class="qab-src-item ' + (on ? 'checked' : '') + '">' +
+				'<input type="checkbox" class="ab-src-cb" value="' + esc(s.id) + '" ' + (on ? 'checked' : '') + '>' +
+				'<div>' +
+					'<div class="qab-src-name">' + esc(s.name) + '</div>' +
+					'<div class="qab-src-desc">' + esc(s.desc) + '</div>' +
+				'</div>' +
+			'</label>';
+		}).join('');
+	}
+
+	function renderDomainList(elId, listType, items) {
+		var el = document.getElementById(elId);
+		if (!items || !items.length) {
+			el.innerHTML = '<div style="text-align:center; padding:14px; opacity:0.6; font-size:0.84rem;">Chưa có tên miền nào.</div>';
+			return;
+		}
+		el.innerHTML = items.map(function(d) {
+			return '' +
+			'<div class="qab-domain-row">' +
+				'<span>' + esc(d) + '</span>' +
+				'<button type="button" class="qab-btn qab-btn-ghost qab-btn-sm btn-rem-dom" data-list="' + listType + '" data-dom="' + esc(d) + '">✕ Xóa</button>' +
+			'</div>';
+		}).join('');
+	}
+
+	function updateStatusUI(res) {
+		var cfg = res.config || {};
+		var rt  = res.runtime || {};
+
+		document.getElementById('ab-enabled').checked = !!cfg.enabled;
+		document.getElementById('ab-enabled-lbl').textContent = cfg.enabled ? 'Đang bật' : 'Đang tắt';
+		document.getElementById('ab-forcedns').checked = !!cfg.forcedns;
+		document.getElementById('ab-safesearch').checked = !!cfg.safesearch;
+		document.getElementById('ab-report').checked = !!cfg.report;
+
+		document.getElementById('stat-domains').textContent = fmtNum(rt.blocked_domains);
+		document.getElementById('stat-sources').textContent = (rt.active_sources && rt.active_sources.length)
+			? (rt.active_sources.length + ' nguồn')
+			: ((cfg.sources || []).length + ' nguồn');
+		document.getElementById('stat-lastrun').textContent = rt.last_run || '-';
+
+		var badge = document.getElementById('ab-status-badge');
+		var btnSus = document.getElementById('btn-suspend');
+		var btnRes = document.getElementById('btn-resume');
+
+		if (rt.status === 'running') {
+			badge.textContent = '⟳ Đang tải & cập nhật bộ lọc...';
+			badge.className = 'qab-badge qab-badge-run';
+			btnSus.style.display = 'none';
+			btnRes.style.display = 'none';
+			schedulePoll();
+		} else if (rt.status === 'paused') {
+			badge.textContent = '⏸ Đang tạm dừng';
+			badge.className = 'qab-badge qab-badge-warn';
+			btnSus.style.display = 'none';
+			btnRes.style.display = 'inline-flex';
+			clearPoll();
+		} else if (cfg.enabled && rt.status === 'enabled') {
+			badge.textContent = '● Đang chặn quảng cáo';
+			badge.className = 'qab-badge qab-badge-ok';
+			btnSus.style.display = 'inline-flex';
+			btnRes.style.display = 'none';
+			clearPoll();
+		} else if (cfg.enabled) {
+			badge.textContent = '○ Đang chờ mạng / chưa tải bộ lọc';
+			badge.className = 'qab-badge qab-badge-warn';
+			btnSus.style.display = 'inline-flex';
+			btnRes.style.display = 'none';
+			clearPoll();
+		} else {
+			badge.textContent = '○ Đang tắt';
+			badge.className = 'qab-badge qab-badge-off';
+			btnSus.style.display = 'none';
+			btnRes.style.display = 'none';
+			clearPoll();
+		}
+
+		renderSources(cfg.sources || []);
+		renderDomainList('wl-list', 'whitelist', res.whitelist || []);
+		renderDomainList('bl-list', 'blacklist', res.blacklist || []);
+	}
+
+	function schedulePoll() {
+		if (pollTimer) return;
+		pollTimer = setInterval(function() { loadStatus(true); }, 3500);
+	}
+
+	function clearPoll() {
+		if (pollTimer) {
+			clearInterval(pollTimer);
+			pollTimer = null;
+		}
+	}
+
+	function loadStatus(silent) {
+		return fetch(URL_STATUS, { credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				if (!res || !res.ok) throw new Error('err');
+				updateStatusUI(res);
+				if (!silent) showToast('Đã làm mới trạng thái chặn quảng cáo');
+			})
+			.catch(function() {
+				if (!silent) showToast('Không thể tải trạng thái Adblock', true);
+			});
+	}
+
+	document.getElementById('ab-sources-grid').addEventListener('change', function(e) {
+		if (e.target.classList.contains('ab-src-cb')) {
+			e.target.closest('.qab-src-item').classList.toggle('checked', e.target.checked);
+		}
+	});
+
+	document.getElementById('ab-enabled').addEventListener('change', function() {
+		var on = this.checked;
+		document.getElementById('ab-enabled-lbl').textContent = on ? 'Đang bật' : 'Đang tắt';
+		postForm(URL_ACTION, { action: on ? 'enable' : 'disable' }).then(function(res) {
+			if (res && res.ok) {
+				showToast(on ? 'Đang bật chặn quảng cáo & tải bộ lọc...' : 'Đã tắt chặn quảng cáo');
+				setTimeout(function() { loadStatus(true); }, 1000);
+			}
+		});
+	});
+
+	document.getElementById('btn-reload').addEventListener('click', function() {
+		postForm(URL_ACTION, { action: 'reload' }).then(function(res) {
+			if (res && res.ok) {
+				showToast('Đang cập nhật bộ lọc quảng cáo (mất khoảng 15–30 giây)...');
+				setTimeout(function() { loadStatus(true); }, 800);
+			}
+		});
+	});
+
+	document.getElementById('btn-suspend').addEventListener('click', function() {
+		postForm(URL_ACTION, { action: 'suspend' }).then(function(res) {
+			if (res && res.ok) {
+				showToast('Đã tạm dừng chặn quảng cáo');
+				setTimeout(function() { loadStatus(true); }, 1200);
+			}
+		});
+	});
+
+	document.getElementById('btn-resume').addEventListener('click', function() {
+		postForm(URL_ACTION, { action: 'resume' }).then(function(res) {
+			if (res && res.ok) {
+				showToast('Đã tiếp tục chặn quảng cáo');
+				setTimeout(function() { loadStatus(true); }, 1200);
+			}
+		});
+	});
+
+	document.getElementById('btn-refresh').addEventListener('click', function() { loadStatus(false); });
+
+	document.getElementById('btn-save-cfg').addEventListener('click', function() {
+		var btn = this;
+		btn.disabled = true;
+		var checked = [];
+		document.querySelectorAll('.ab-src-cb:checked').forEach(function(cb) { checked.push(cb.value); });
+
+		postForm(URL_SAVE, {
+			enabled: document.getElementById('ab-enabled').checked ? '1' : '0',
+			forcedns: document.getElementById('ab-forcedns').checked ? '1' : '0',
+			safesearch: document.getElementById('ab-safesearch').checked ? '1' : '0',
+			report: document.getElementById('ab-report').checked ? '1' : '0',
+			sources: checked.join(',')
+		}).then(function(res) {
+			btn.disabled = false;
+			if (res && res.ok) {
+				showToast('Đã lưu cài đặt & đang áp dụng ' + checked.length + ' bộ lọc...');
+				setTimeout(function() { loadStatus(true); }, 1000);
+			} else {
+				showToast('Lưu cài đặt thất bại', true);
+			}
+		}).catch(function() {
+			btn.disabled = false;
+			showToast('Lỗi kết nối tới router', true);
+		});
+	});
+
+	function addDomain(listType, inputId) {
+		var inp = document.getElementById(inputId);
+		var dom = (inp.value || '').trim();
+		if (!dom) return;
+		postForm(URL_LIST, { list: listType, op: 'add', domain: dom }).then(function(res) {
+			if (res && res.ok) {
+				inp.value = '';
+				showToast('Đã thêm ' + res.domain + ' và đang áp dụng lại bộ lọc');
+				loadStatus(true);
+			} else {
+				showToast((res && res.error) || 'Tên miền không hợp lệ', true);
+			}
+		});
+	}
+
+	document.getElementById('btn-wl-add').addEventListener('click', function() { addDomain('whitelist', 'wl-input'); });
+	document.getElementById('btn-bl-add').addEventListener('click', function() { addDomain('blacklist', 'bl-input'); });
+
+	document.addEventListener('click', function(e) {
+		var rem = e.target.closest('.btn-rem-dom');
+		if (rem) {
+			postForm(URL_LIST, {
+				list: rem.getAttribute('data-list'),
+				op: 'remove',
+				domain: rem.getAttribute('data-dom')
+			}).then(function(res) {
+				if (res && res.ok) {
+					showToast('Đã xóa ' + res.domain);
+					loadStatus(true);
+				}
+			});
+			return;
+		}
+		var allow = e.target.closest('.btn-allow-rep');
+		if (allow) {
+			var dom = allow.getAttribute('data-dom');
+			postForm(URL_LIST, { list: 'whitelist', op: 'add', domain: dom }).then(function(res) {
+				if (res && res.ok) {
+					showToast('Đã thêm ' + res.domain + ' vào Whitelist!');
+					loadStatus(true);
+				}
+			});
+		}
+	});
+
+	document.getElementById('btn-load-report').addEventListener('click', function() {
+		var btn = this;
+		btn.disabled = true;
+		var repList = document.getElementById('rep-list');
+		repList.innerHTML = '<div style="text-align:center; padding:18px; opacity:0.65;">Đang tổng hợp báo cáo DNS...</div>';
+
+		fetch(URL_REPORT, { credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				btn.disabled = false;
+				if (!res || !res.ok) throw new Error('err');
+				document.getElementById('rep-summary').textContent =
+					'Tổng truy vấn DNS: ' + fmtNum(res.total) + ' | Đã chặn: ' + fmtNum(res.blocked) + ' (' + esc(res.percent) + ')';
+				var doms = res.domains || [];
+				if (!doms.length) {
+					repList.innerHTML = '<div style="text-align:center; padding:18px; opacity:0.65;">Chưa ghi nhận tên miền quảng cáo nào bị chặn (đảm bảo đã bật "Ghi báo cáo DNS" và duyệt web một lát).</div>';
+					return;
+				}
+				repList.innerHTML = doms.map(function(item) {
+					return '' +
+					'<div class="qab-domain-row">' +
+						'<span>' + esc(item.domain) + (item.count > 1 ? ' <strong style="opacity:0.7;">(' + item.count + 'x)</strong>' : '') + '</span>' +
+						'<button type="button" class="qab-btn qab-btn-success qab-btn-sm btn-allow-rep" data-dom="' + esc(item.domain) + '">✅ Cho phép</button>' +
+					'</div>';
+				}).join('');
+			})
+			.catch(function() {
+				btn.disabled = false;
+				repList.innerHTML = '<div style="text-align:center; padding:18px; color:#dc2626;">Không thể tải báo cáo DNS.</div>';
+			});
+	});
+
+	loadStatus(true);
+})();
+</script>
+
+<%+footer%>

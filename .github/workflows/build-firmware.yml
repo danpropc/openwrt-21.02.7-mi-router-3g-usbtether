@@ -208,6 +208,9 @@ jobs:
           chmod 644 /tmp/overlay_files/usr/lib/lua/luci/controller/qyan_speedlimit.lua
           chmod 644 /tmp/overlay_files/usr/lib/lua/luci/view/qyan_speedlimit/index.htm
           chmod 644 /tmp/overlay_files/usr/share/rpcd/acl.d/luci-app-qyan-speedlimit.json
+          chmod 644 /tmp/overlay_files/usr/lib/lua/luci/controller/qyan_adblock.lua
+          chmod 644 /tmp/overlay_files/usr/lib/lua/luci/view/qyan_adblock/index.htm
+          chmod 644 /tmp/overlay_files/usr/share/rpcd/acl.d/luci-app-qyan-adblock.json
 
           # If downloads.openwrt.org feeds were archived, also update router distfeeds.conf on first boot
           if [ "${{ steps.download.outputs.use_archive_feeds }}" = "true" ]; then
@@ -331,10 +334,10 @@ jobs:
             - Tên Wi-Fi (SSID): `Qyan`
             - Mật khẩu (WPA2-PSK): `qyan1234` (mã vùng `VN`)
           - **Trang quản trị (không trùng IP router nhà mạng)**: `http://192.168.30.1` (user `root`, mật khẩu bỏ trống)
-          - **Chặn quảng cáo toàn mạng (`adblock` + `luci-app-adblock`)**:
-            - Bật sẵn bộ lọc tối ưu cho Việt Nam & Mobile: `reg_vn` (*hostsVN*), `adguard`, `adaway`, `yoyo`, `disconnect`.
-            - Tự ép DNS cổng 53 qua router (`adb_forcedns=1`) để chặn cả quảng cáo trên điện thoại/Smart TV gán cứng DNS, tự chạy khi cắm WAN hoặc USB Tethering và tự cập nhật mỗi 04:00 sáng.
-            - Quản lý, bật/tắt nhanh, xem báo cáo & thêm Whitelist 1 chạm tại *Services → Adblock*.
+          - **Mục riêng "Chặn quảng cáo → Quản lý chặn quảng cáo"** trên thanh menu:
+            - Bật/tắt, tạm dừng/tiếp tục và cập nhật bộ lọc 1 chạm, xem ngay tổng số tên miền đang chặn.
+            - Tích hợp sẵn 12 bộ lọc tuyển chọn (bật mặc định `hostsVN Việt Nam`, `AdGuard DNS`, `AdAway`, `Yoyo`, `Disconnect`, tùy chọn thêm `OISD Basic`, `anti-AD`, `Android/Smart TV Tracking`, `OISD NSFW`).
+            - Công tắc bật/tắt **Ép DNS qua Router**, **SafeSearch**, **Ghi báo cáo DNS**, quản lý **Whitelist / Blacklist** trực tiếp và quét báo cáo tên miền bị chặn để cho phép 1 chạm.
           - **Mục riêng "Quản lý thiết bị → Thiết bị & Tốc độ mạng"** trên thanh menu:
             - **Thanh kéo điều chỉnh tốc độ mạng chung ở trên cùng** cho tất cả thiết bị (*Mỗi máy tối đa X Mbps* hoặc *Tổng băng thông chung cả mạng*).
             - **Xem toàn bộ thiết bị đang kết nối** theo **địa chỉ MAC**, giới hạn tốc độ riêng từng máy, đặt VIP miễn giới hạn hoặc chặn mạng 1 chạm.
@@ -345,7 +348,7 @@ jobs:
           ### Gói đã kiểm chứng có mặt trong firmware (`.manifest`)
           - **9 gói từ ảnh yêu cầu**: `kmod-usb-net-rndis`, `iptables-mod-ipopt`, `iptables`, `kmod-ipt-core`, `kmod-ipt-ipopt`, `kmod-ipt-nat`, `kmod-ipt-offload`, `kmod-nf-ipt`, `kmod-nf-nat`
           - **Android / OPPO Find X6 Pro (ColorOS 15) USB Tethering**: `kmod-usb-core`, `kmod-usb2`, `kmod-usb3`, `kmod-usb-net`, `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ncm`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-subset`, `usbutils`
-          - **Chặn quảng cáo, Quản lý thiết bị, Multi-WAN, Giao diện & Tối ưu**: `adblock`, `luci-app-adblock`, Trang LuCI riêng `Quản lý thiết bị` (`nftables-nojson` + `qyan-speedlimit`), `mwan3`, `luci-app-mwan3`, Argon Theme + Argon Config, Material, LuCI Tiếng Việt, `luci-app-sqm`, Watchcat, nlbwmon, TCP BBR, irqbalance, hotplug USB + TTL=65/HL=65.
+          - **Trang riêng & Tối ưu**: Trang LuCI riêng `Quản lý thiết bị` (`nftables-nojson` + `qyan-speedlimit`), Trang LuCI riêng `Chặn quảng cáo` (`adblock` + `luci-app-adblock`), `mwan3`, `luci-app-mwan3`, Argon Theme + Argon Config, Material, LuCI Tiếng Việt, `luci-app-sqm`, Watchcat, nlbwmon, TCP BBR, irqbalance, hotplug USB + TTL=65/HL=65.
 
           *(Optional packages skipped if absent in 21.02.7 feed: `{skipped_list}`)*
 
