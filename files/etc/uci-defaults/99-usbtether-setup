@@ -25,18 +25,92 @@ uci set network.usbwan6.reqaddress='try'
 uci set network.usbwan6.reqprefix='auto'
 uci set network.usbwan6.metric='10'
 
-# Attach usbwan & usbwan6 to the 'wan' firewall zone
+# Remove usbwan/usbwan6 from default 'wan' zone if present
 idx=0
 while uci -q get "firewall.@zone[$idx]" >/dev/null 2>&1; do
 	if [ "$(uci -q get "firewall.@zone[$idx].name")" = "wan" ]; then
 		uci -q del_list "firewall.@zone[$idx].network=usbwan"
 		uci -q del_list "firewall.@zone[$idx].network=usbwan6"
-		uci add_list "firewall.@zone[$idx].network=usbwan"
-		uci add_list "firewall.@zone[$idx].network=usbwan6"
 		break
 	fi
 	idx=$((idx + 1))
 done
+
+# Dedicated 'usbwan' firewall zone:
+# - Full NAT + MSS clamping for LAN/Wi-Fi -> USB phone
+# - Keeps wired Ethernet WAN untouched/locked down
+# - Allows IPv4-only LuCI (80/443), SSH (22), and Ping directly from the tethered phone
+uci -q delete firewall.usbwan_zone
+uci set firewall.usbwan_zone='zone'
+uci set firewall.usbwan_zone.name='usbwan'
+uci add_list firewall.usbwan_zone.network='usbwan'
+uci add_list firewall.usbwan_zone.network='usbwan6'
+uci set firewall.usbwan_zone.input='REJECT'
+uci set firewall.usbwan_zone.output='ACCEPT'
+uci set firewall.usbwan_zone.forward='REJECT'
+uci set firewall.usbwan_zone.masq='1'
+uci set firewall.usbwan_zone.mtu_fix='1'
+
+uci -q delete firewall.lan_to_usbwan
+uci set firewall.lan_to_usbwan='forwarding'
+uci set firewall.lan_to_usbwan.src='lan'
+uci set firewall.lan_to_usbwan.dest='usbwan'
+
+uci -q delete firewall.allow_usb_luci_ssh
+uci set firewall.allow_usb_luci_ssh='rule'
+uci set firewall.allow_usb_luci_ssh.name='Allow-USB-Phone-Admin'
+uci set firewall.allow_usb_luci_ssh.src='usbwan'
+uci set firewall.allow_usb_luci_ssh.family='ipv4'
+uci set firewall.allow_usb_luci_ssh.proto='tcp'
+uci set firewall.allow_usb_luci_ssh.dest_port='22 80 443'
+uci set firewall.allow_usb_luci_ssh.target='ACCEPT'
+
+uci -q delete firewall.allow_usb_ping
+uci set firewall.allow_usb_ping='rule'
+uci set firewall.allow_usb_ping.name='Allow-USB-Phone-Ping'
+uci set firewall.allow_usb_ping.src='usbwan'
+uci set firewall.allow_usb_ping.family='ipv4'
+uci set firewall.allow_usb_ping.proto='icmp'
+uci set firewall.allow_usb_ping.icmp_type='echo-request'
+uci set firewall.allow_usb_ping.target='ACCEPT'
+
+uci -q delete firewall.allow_usb_dhcp_renew
+uci set firewall.allow_usb_dhcp_renew='rule'
+uci set firewall.allow_usb_dhcp_renew.name='Allow-USB-DHCP-Renew'
+uci set firewall.allow_usb_dhcp_renew.src='usbwan'
+uci set firewall.allow_usb_dhcp_renew.family='ipv4'
+uci set firewall.allow_usb_dhcp_renew.proto='udp'
+uci set firewall.allow_usb_dhcp_renew.dest_port='68'
+uci set firewall.allow_usb_dhcp_renew.target='ACCEPT'
+
+uci -q delete firewall.allow_usb_dhcpv6
+uci set firewall.allow_usb_dhcpv6='rule'
+uci set firewall.allow_usb_dhcpv6.name='Allow-USB-DHCPv6'
+uci set firewall.allow_usb_dhcpv6.src='usbwan'
+uci set firewall.allow_usb_dhcpv6.family='ipv6'
+uci set firewall.allow_usb_dhcpv6.proto='udp'
+uci set firewall.allow_usb_dhcpv6.dest_port='546'
+uci set firewall.allow_usb_dhcpv6.target='ACCEPT'
+
+uci -q delete firewall.allow_usb_icmpv6
+uci set firewall.allow_usb_icmpv6='rule'
+uci set firewall.allow_usb_icmpv6.name='Allow-USB-ICMPv6-Input'
+uci set firewall.allow_usb_icmpv6.src='usbwan'
+uci set firewall.allow_usb_icmpv6.family='ipv6'
+uci set firewall.allow_usb_icmpv6.proto='icmp'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='echo-request'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='echo-reply'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='destination-unreachable'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='packet-too-big'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='time-exceeded'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='bad-header'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='unknown-header-type'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='router-solicitation'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='neighbour-solicitation'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='router-advertisement'
+uci add_list firewall.allow_usb_icmpv6.icmp_type='neighbour-advertisement'
+uci set firewall.allow_usb_icmpv6.limit='1000/sec'
+uci set firewall.allow_usb_icmpv6.target='ACCEPT'
 
 # Keep flow offloading off by default so iptables mangle TTL rules apply to usb0
 uci set firewall.@defaults[0].flow_offloading='0'

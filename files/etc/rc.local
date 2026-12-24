@@ -1,0 +1,57 @@
+# Put your custom commands here that should be executed once
+# the system init finished. By default this file does nothing.
+
+# One-shot first-boot Wi-Fi auto-enable for Xiaomi Mi Router 3G (2.4GHz + 5GHz).
+# Runs at S95done after mt7603e/mt76x2e drivers finish probing so Wi-Fi always
+# comes up automatically without needing a LAN cable or PC.
+if [ ! -f /etc/usbtether-wifi-configured ]; then
+	i=0
+	while [ "$i" -lt 15 ] && { [ ! -d /sys/class/ieee80211/phy0 ] || [ ! -d /sys/class/ieee80211/phy1 ]; }; do
+		sleep 1
+		i=$((i + 1))
+	done
+
+	/sbin/wifi config
+
+	if [ -s /etc/config/wireless ]; then
+		changed=0
+		for radio in $(uci show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p'); do
+			band="$(uci -q get "wireless.${radio}.band")"
+			hwmode="$(uci -q get "wireless.${radio}.hwmode")"
+			if [ "$band" = "5g" ] || [ "$hwmode" = "11a" ]; then
+				default_ssid="MiRouter3G-5G"
+			else
+				default_ssid="MiRouter3G-2.4G"
+			fi
+
+			# Only auto-enable/configure if radio is still disabled or has stock 'OpenWrt' SSID
+			r_disabled="$(uci -q get "wireless.${radio}.disabled")"
+			iface="default_${radio}"
+			cur_ssid="$(uci -q get "wireless.${iface}.ssid")"
+
+			if [ "$r_disabled" = "1" ] || [ -z "$cur_ssid" ] || [ "$cur_ssid" = "OpenWrt" ]; then
+				uci set "wireless.${radio}.disabled=0"
+				uci set "wireless.${radio}.country=VN"
+
+				if uci -q get "wireless.${iface}" >/dev/null 2>&1; then
+					uci set "wireless.${iface}.disabled=0"
+					uci set "wireless.${iface}.ssid=${default_ssid}"
+					uci set "wireless.${iface}.encryption=psk2"
+					uci set "wireless.${iface}.key=12345678"
+					uci set "wireless.${iface}.network=lan"
+					uci set "wireless.${iface}.mode=ap"
+				fi
+				changed=1
+			fi
+		done
+
+		if [ "$changed" = "1" ]; then
+			uci commit wireless
+			/sbin/wifi reload
+			logger -t usbtether "Auto-enabled default Wi-Fi (MiRouter3G-2.4G / MiRouter3G-5G)"
+		fi
+		touch /etc/usbtether-wifi-configured
+	fi
+fi
+
+exit 0

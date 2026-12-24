@@ -183,6 +183,7 @@ jobs:
           chmod 755 /tmp/overlay_files/usr/bin/usbtether-status
           chmod 644 /tmp/overlay_files/etc/firewall.user
           chmod 644 /tmp/overlay_files/etc/sysctl.d/99-bbr-tethering.conf
+          chmod 644 /tmp/overlay_files/etc/rc.local
 
           # If downloads.openwrt.org feeds were archived, also update router distfeeds.conf on first boot
           if [ "${{ steps.download.outputs.use_archive_feeds }}" = "true" ]; then
@@ -292,6 +293,13 @@ jobs:
           - **Target / Subtarget**: `{target}/{subtarget}`
           - **Profile**: `{profile}` (Xiaomi Mi Router 3G v1 — 128MB NAND, 256MB RAM, USB 3.0)
           - **File Sysupgrade chính**: `{sysupgrade_name}` ({sysupgrade_size})
+
+          ### Wi-Fi tự bật sẵn & Truy cập LuCI không cần dây LAN
+          - **Wi-Fi mặc định tự phát ngay sau khi flash**:
+            - 5GHz: `MiRouter3G-5G` | 2.4GHz: `MiRouter3G-2.4G`
+            - Mật khẩu mặc định (WPA2-PSK): `12345678` (mã vùng `VN`)
+            - Trang quản trị: `http://192.168.1.1` (user `root`, mật khẩu bỏ trống)
+          - **Truy cập LuCI/SSH trực tiếp qua cáp USB từ điện thoại**: Vùng tường lửa `usbwan` mở sẵn IPv4 cổng `80`, `443`, `22` cho điện thoại cắm qua USB (vẫn khóa hoàn toàn cổng Ethernet WAN và IPv6 public).
 
           ### Gói đã kiểm chứng có mặt trong firmware (`.manifest`)
           - **9 gói từ ảnh yêu cầu**: `kmod-usb-net-rndis`, `iptables-mod-ipopt`, `iptables`, `kmod-ipt-core`, `kmod-ipt-ipopt`, `kmod-ipt-nat`, `kmod-ipt-offload`, `kmod-nf-ipt`, `kmod-nf-nat`
