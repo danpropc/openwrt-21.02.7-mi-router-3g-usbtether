@@ -262,7 +262,7 @@ jobs:
             luci \
             luci-theme-argon-master \
             luci-app-argon-config \
-            nftables \
+            nftables-nojson \
             kmod-nft-core \
             mwan3 \
             luci-app-mwan3; do

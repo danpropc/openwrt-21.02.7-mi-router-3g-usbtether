@@ -24,7 +24,7 @@ usbutils
 luci
 luci-compat
 luci-lib-ipkg
-nftables
+nftables-nojson
 kmod-nft-core
 kmod-nft-netdev
 kmod-nft-bridge
