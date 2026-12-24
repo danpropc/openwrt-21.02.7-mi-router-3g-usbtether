@@ -24,9 +24,9 @@ config interface 'wan'
 	list flush_conntrack 'ifdown'
 	list flush_conntrack 'disconnected'
 
-# Primary: Ethernet WAN (IPv6)
+# Primary: Ethernet WAN (IPv6 - disabled by default to prevent iOS/iPadOS IPv6 stalls on USB tether)
 config interface 'wan6'
-	option enabled '1'
+	option enabled '0'
 	option initial_state 'online'
 	option family 'ipv6'
 	option track_method 'ping'
@@ -67,9 +67,9 @@ config interface 'usbwan'
 	list flush_conntrack 'ifdown'
 	list flush_conntrack 'disconnected'
 
-# Automatic Backup: Android / ColorOS 15 USB Tethering (IPv6)
+# Automatic Backup: Android / ColorOS 15 USB Tethering (IPv6 - disabled by default)
 config interface 'usbwan6'
-	option enabled '1'
+	option enabled '0'
 	option initial_state 'online'
 	option family 'ipv6'
 	option track_method 'ping'

@@ -330,9 +330,11 @@ jobs:
           - **File Sysupgrade chính**: `{sysupgrade_name}` ({sysupgrade_size})
 
           ### Thông tin kết nối & Tính năng nổi bật
-          - **Wi-Fi tự động phát ngay sau khi flash (cả 2.4GHz & 5GHz)**:
-            - Tên Wi-Fi (SSID): `Qyan`
-            - Mật khẩu (WPA2-PSK): `qyan1234` (mã vùng `VN`)
+          - **Wi-Fi tự động phát ngay sau khi flash (tối ưu chống treo cho iPhone/iPad & MT76)**:
+            - **5GHz (ưu tiên — sạch nhiễu USB 3.0)**: `Qyan` (kênh 36 non-DFS, `VHT80`)
+            - **2.4GHz (tách riêng cho thiết bị cũ/ở xa)**: `Qyan-2.4G` (`HT20`)
+            - Mật khẩu (WPA2-AES `psk2+ccmp`): `qyan1234` (mã vùng `VN`)
+            - Đã vá lỗi rớt/kẹt mạng khi kết nối nhiều iPhone/iPad cùng lúc (`disassoc_low_ack=0`, `skip_inactivity_poll=1`, `wpa_group_rekey=86400`, `dtim_period=3`, tắt lỗ đen IPv6 ULA trên LAN, TTL=65 hai chiều, `tcp_mtu_probing=1`, `nf_conntrack_max=32768`).
           - **Trang quản trị (không trùng IP router nhà mạng)**: `http://192.168.30.1` (user `root`, mật khẩu bỏ trống)
           - **Mục riêng "Chặn quảng cáo → Quản lý chặn quảng cáo"** trên thanh menu:
             - Bật/tắt, tạm dừng/tiếp tục và cập nhật bộ lọc 1 chạm, xem ngay tổng số tên miền đang chặn.

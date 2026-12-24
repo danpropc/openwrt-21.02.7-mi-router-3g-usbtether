@@ -11,12 +11,19 @@ uci set system.@system[0].timezone='ICT-7'
 # LAN IP: 192.168.30.1 (avoids conflicts with ISP main routers such as 192.168.1.1 / 192.168.0.1)
 uci set network.lan.ipaddr='192.168.30.1'
 uci set network.lan.netmask='255.255.255.0'
+# Prevent IPv6 ULA blackhole stalls on iPhone/iPad (Android USB tethering does not delegate a LAN IPv6 prefix)
+uci -q delete network.globals.ula_prefix
+uci set network.lan.ipv6='0'
+uci set dhcp.lan.ra='disabled'
+uci set dhcp.lan.dhcpv6='disabled'
+uci set dhcp.lan.ndp='disabled'
 
 # Explicit unique metrics required by mwan3:
 # Ethernet WAN = metric 10 (Primary), USB Tethering = metric 20 (Backup)
 uci set network.wan.metric='10'
 if uci -q get network.wan6 >/dev/null 2>&1; then
 	uci set network.wan6.metric='10'
+	uci set network.wan6.auto='0'
 fi
 
 # USB Tethering IPv4 WAN interface (RNDIS / CDC-NCM / CDC-ECM)
@@ -27,7 +34,7 @@ uci set network.usbwan.device='usb0'
 uci set network.usbwan.metric='20'
 uci set network.usbwan.peerdns='1'
 
-# USB Tethering IPv6 WAN interface
+# USB Tethering IPv6 WAN interface (disabled by default to avoid IPv6 stalls on iOS/iPadOS)
 uci -q delete network.usbwan6
 uci set network.usbwan6='interface'
 uci set network.usbwan6.proto='dhcpv6'
@@ -35,6 +42,7 @@ uci set network.usbwan6.device='@usbwan'
 uci set network.usbwan6.reqaddress='try'
 uci set network.usbwan6.reqprefix='auto'
 uci set network.usbwan6.metric='20'
+uci set network.usbwan6.auto='0'
 
 # Remove usbwan/usbwan6 from default 'wan' zone if present
 idx=0
@@ -155,6 +163,7 @@ fi
 
 uci commit system
 uci commit network
+uci commit dhcp
 uci commit firewall
 uci -q commit luci
 uci -q commit qyan_speedlimit

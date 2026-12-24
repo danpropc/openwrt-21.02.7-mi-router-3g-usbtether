@@ -10,8 +10,8 @@ Firmware OpenWrt **21.02.7** (`ramips/mt7621`) build tự động qua GitHub Act
 
 | Mục | Giá trị mặc định |
 | --- | --- |
-| **Tên Wi-Fi (2.4GHz & 5GHz)** | **`Qyan`** (tự bật sẵn ngay sau khi flash, mã vùng `VN`) |
-| **Mật khẩu Wi-Fi (WPA2-PSK)** | **`qyan1234`** |
+| **Tên Wi-Fi (tự bật sẵn)** | **5GHz**: **`Qyan`** (kênh 36, tối ưu Apple/chống nhiễu USB 3.0) • **2.4GHz**: **`Qyan-2.4G`** |
+| **Mật khẩu Wi-Fi (WPA2-AES)** | **`qyan1234`** *(tối ưu chống treo iPhone/iPad, tắt IPv6 ULA lỗi trên LAN)* |
 | **Trang quản trị (LuCI)** | **`http://192.168.30.1`** *(tránh trùng IP `192.168.1.1` của router nhà mạng)* |
 | **Tài khoản đăng nhập** | `root` (mật khẩu bỏ trống lần đầu) |
 | **Giao diện mặc định** | **Argon Theme (`v2.2.9.4`)** + *Argon Config* (kèm Material & OpenWrt-2020) |

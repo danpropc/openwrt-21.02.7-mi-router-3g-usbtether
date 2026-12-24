@@ -25,7 +25,11 @@ case "$ACTION" in
 				/etc/init.d/firewall reload
 			fi
 			# Wait briefly for Android/ColorOS internal DHCP server to come up
-			( sleep 2; ifup usbwan; ifup usbwan6 ) &
+			(
+				sleep 2
+				ifup usbwan
+				[ "$(uci -q get network.usbwan6.auto)" = "1" ] && ifup usbwan6
+			) &
 		fi
 		;;
 	remove)

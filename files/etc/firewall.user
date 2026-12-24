@@ -2,16 +2,22 @@
 # Put your custom iptables rules here, they will
 # be executed with each firewall (re-)start.
 
-# Android / ColorOS 15 USB Tethering TTL=65 & Hop Limit=65
-# Packets leaving the router to the phone get TTL=65 so after the phone's NAT
-# decrements TTL by 1, packets reach the mobile carrier with TTL=64.
+# Android / ColorOS 15 USB Tethering TTL=65 & Hop Limit=65 (both outgoing & incoming)
+# - Outgoing (-o usb0): packets leave the router with TTL=65 so after the phone's NAT
+#   decrements TTL by 1, packets reach the mobile carrier with TTL=64.
+# - Incoming (-i usb0): prevents carrier TTL=1 replies from being dropped before reaching LAN/Wi-Fi clients.
 USB_IFACE="$(uci -q get network.usbwan.device)"
 [ -z "$USB_IFACE" ] && USB_IFACE="usb0"
 
 iptables -t mangle -C POSTROUTING -o "$USB_IFACE" -j TTL --ttl-set 65 2>/dev/null || \
 	iptables -t mangle -I POSTROUTING -o "$USB_IFACE" -j TTL --ttl-set 65
 
+iptables -t mangle -C PREROUTING -i "$USB_IFACE" -j TTL --ttl-set 65 2>/dev/null || \
+	iptables -t mangle -I PREROUTING -i "$USB_IFACE" -j TTL --ttl-set 65
+
 if command -v ip6tables >/dev/null 2>&1; then
 	ip6tables -t mangle -C POSTROUTING -o "$USB_IFACE" -j HL --hl-set 65 2>/dev/null || \
 		ip6tables -t mangle -I POSTROUTING -o "$USB_IFACE" -j HL --hl-set 65 2>/dev/null || true
+	ip6tables -t mangle -C PREROUTING -i "$USB_IFACE" -j HL --hl-set 65 2>/dev/null || \
+		ip6tables -t mangle -I PREROUTING -i "$USB_IFACE" -j HL --hl-set 65 2>/dev/null || true
 fi
