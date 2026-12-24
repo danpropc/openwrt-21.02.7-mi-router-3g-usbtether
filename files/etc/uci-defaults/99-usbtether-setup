@@ -140,6 +140,14 @@ if [ -x /etc/init.d/qyan-speedlimit ]; then
 	/etc/init.d/qyan-speedlimit enable
 fi
 
+# Enable Adblock & daily cron auto-update on boot
+if [ -x /etc/init.d/adblock ]; then
+	/etc/init.d/adblock enable
+fi
+if [ -x /etc/init.d/cron ]; then
+	/etc/init.d/cron enable
+fi
+
 # Enable irqbalance on MT7621 dual-core 4-thread CPU if installed
 if uci -q get irqbalance.irqbalance >/dev/null 2>&1; then
 	uci set irqbalance.irqbalance.enabled='1'
@@ -150,6 +158,7 @@ uci commit network
 uci commit firewall
 uci -q commit luci
 uci -q commit qyan_speedlimit
+uci -q commit adblock
 uci -q commit irqbalance
 
 # Ensure LuCI picks up custom menu entries immediately on first boot

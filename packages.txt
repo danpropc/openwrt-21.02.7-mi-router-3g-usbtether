@@ -20,7 +20,7 @@ kmod-usb-net-cdc-ether
 kmod-usb-net-cdc-subset
 usbutils
 
-# LuCI Web UI, Argon theme dependencies, nftables (for Qyan Device & Speed Manager), and Multi-WAN failover
+# LuCI Web UI, Argon theme dependencies, nftables (for Qyan Device & Speed Manager), Multi-WAN failover, and Adblock
 luci
 luci-compat
 luci-lib-ipkg
@@ -30,6 +30,8 @@ kmod-nft-netdev
 kmod-nft-bridge
 mwan3
 luci-app-mwan3
+adblock
+luci-app-adblock
 
 # Optional enhancements (automatically verified against OpenWrt 21.02.7 feeds before build)
 # [OPTIONAL]
@@ -44,6 +46,8 @@ luci-i18n-base-vi
 luci-i18n-firewall-vi
 luci-i18n-opkg-vi
 luci-i18n-mwan3-vi
+luci-i18n-adblock-vi
+coreutils-sort
 luci-app-sqm
 sqm-scripts
 luci-app-nlbwmon

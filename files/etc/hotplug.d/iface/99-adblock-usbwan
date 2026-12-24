@@ -1,0 +1,12 @@
+#!/bin/sh
+
+# Trigger adblock list download/start when USB Tethering (usbwan) comes online
+# so ad-blocking works automatically even without a wired Ethernet WAN connection.
+[ "$ACTION" = "ifup" ] && [ "$INTERFACE" = "usbwan" ] || exit 0
+[ -x /etc/init.d/adblock ] || exit 0
+
+if [ "$(uci -q get adblock.global.adb_enabled)" = "1" ]; then
+	if ! grep -q '"adblock_status": "enabled"' /tmp/adb_runtime.json 2>/dev/null; then
+		( sleep 5; /etc/init.d/adblock start >/dev/null 2>&1 ) &
+	fi
+fi
