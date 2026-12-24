@@ -1,0 +1,37 @@
+#!/bin/sh
+
+# Automatically bind & bring up usbwan when an Android / ColorOS 15 USB tethering
+# network interface (RNDIS / CDC-NCM / CDC-ECM) is connected.
+
+[ -n "$INTERFACE" ] || exit 0
+
+is_usb_net() {
+	case "$1" in
+		usb*) return 0 ;;
+	esac
+	[ -e "/sys/class/net/$1/device" ] && \
+		readlink -f "/sys/class/net/$1/device" 2>/dev/null | grep -q '/usb'
+}
+
+case "$ACTION" in
+	add)
+		if is_usb_net "$INTERFACE"; then
+			logger -t usbtether "Detected USB tethering interface: $INTERFACE"
+			cur_dev="$(uci -q get network.usbwan.device)"
+			if [ "$cur_dev" != "$INTERFACE" ]; then
+				uci set network.usbwan.device="$INTERFACE"
+				uci commit network
+				/etc/init.d/network reload
+				/etc/init.d/firewall reload
+			fi
+			# Wait briefly for Android/ColorOS internal DHCP server to come up
+			( sleep 2; ifup usbwan; ifup usbwan6 ) &
+		fi
+		;;
+	remove)
+		cur_dev="$(uci -q get network.usbwan.device)"
+		if [ "$INTERFACE" = "$cur_dev" ] || [ "${INTERFACE#usb}" != "$INTERFACE" ]; then
+			logger -t usbtether "USB tethering interface removed: $INTERFACE"
+		fi
+		;;
+esac

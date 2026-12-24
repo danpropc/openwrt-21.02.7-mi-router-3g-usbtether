@@ -1,0 +1,51 @@
+# Required packages from user specification (build fails if any is unavailable)
+# [REQUIRED]
+kmod-usb-net-rndis
+iptables-mod-ipopt
+iptables
+kmod-ipt-core
+kmod-ipt-ipopt
+kmod-ipt-nat
+kmod-ipt-offload
+kmod-nf-ipt
+kmod-nf-nat
+
+# Essential USB host & Android / ColorOS 15 tethering drivers (RNDIS + CDC-NCM + CDC-ECM)
+kmod-usb-core
+kmod-usb2
+kmod-usb3
+kmod-usb-net
+kmod-usb-net-cdc-ncm
+kmod-usb-net-cdc-ether
+kmod-usb-net-cdc-subset
+usbutils
+luci
+
+# Optional enhancements (automatically verified against OpenWrt 21.02.7 feeds before build)
+# [OPTIONAL]
+kmod-usb-net-huawei-cdc-ncm
+luci-ssl
+luci-app-firewall
+luci-app-opkg
+luci-proto-ipv6
+luci-i18n-base-vi
+luci-i18n-firewall-vi
+luci-i18n-opkg-vi
+luci-app-sqm
+sqm-scripts
+luci-app-nlbwmon
+luci-app-watchcat
+ip6tables
+ip6tables-mod-nat
+ip6tables-extra
+kmod-ip6tables-extra
+kmod-tcp-bbr
+irqbalance
+curl
+ca-bundle
+ca-certificates
+htop
+nano
+ethtool
+tcpdump-mini
+iperf3

@@ -1,0 +1,22 @@
+#!/bin/sh
+
+echo "=== USB Devices (lsusb) ==="
+if command -v lsusb >/dev/null 2>&1; then
+	lsusb
+else
+	echo "lsusb not installed"
+fi
+
+echo ""
+echo "=== Loaded USB Tethering Kernel Modules ==="
+lsmod | grep -E 'rndis|cdc_ncm|cdc_ether|usbnet|xhci|xt_HL|ipt_TTL|bbr' || true
+
+echo ""
+echo "=== USB WAN UCI Config & Status ==="
+USB_IFACE="$(uci -q get network.usbwan.device)"
+echo "Configured usbwan device: ${USB_IFACE:-unset}"
+ip addr show "${USB_IFACE:-usb0}" 2>/dev/null || echo "Interface ${USB_IFACE:-usb0} not present"
+
+echo ""
+echo "=== Active Mangle TTL Rules ==="
+iptables -t mangle -L POSTROUTING -v -n | grep -E 'TTL|usb' || true

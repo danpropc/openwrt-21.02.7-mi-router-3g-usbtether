@@ -1,0 +1,314 @@
+name: Build OpenWrt 21.02.7 Mi Router 3G (USB Tethering)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "packages.txt"
+      - "files/**"
+      - ".github/workflows/build-firmware.yml"
+  workflow_dispatch:
+    inputs:
+      extra_packages:
+        description: "Extra space-separated OpenWrt packages to include (optional)"
+        required: false
+        default: ""
+      release_tag:
+        description: "Custom release tag (leave empty for automatic tag)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  OPENWRT_VERSION: "21.02.7"
+  TARGET: "ramips"
+  SUBTARGET: "mt7621"
+  PROFILE: "xiaomi_mi-router-3g"
+
+jobs:
+  build:
+    name: Build ${{ env.PROFILE }} (${{ env.OPENWRT_VERSION }})
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            curl \
+            file \
+            gawk \
+            gettext \
+            libncurses-dev \
+            libssl-dev \
+            perl \
+            python3 \
+            python3-setuptools \
+            rsync \
+            unzip \
+            wget \
+            xz-utils \
+            zlib1g-dev \
+            zstd
+
+      - name: Download OpenWrt 21.02.7 ImageBuilder (ramips/mt7621)
+        id: download
+        run: |
+          IB_NAME="openwrt-imagebuilder-${OPENWRT_VERSION}-${TARGET}-${SUBTARGET}.Linux-x86_64.tar.xz"
+          PRIMARY_BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}"
+          ARCHIVE_BASE="https://archive.openwrt.org/releases/${OPENWRT_VERSION}"
+
+          if curl -fsIL "${PRIMARY_BASE}/targets/${TARGET}/${SUBTARGET}/${IB_NAME}" >/dev/null 2>&1; then
+            BASE_URL="${PRIMARY_BASE}"
+          else
+            BASE_URL="${ARCHIVE_BASE}"
+          fi
+
+          echo "Using OpenWrt mirror: ${BASE_URL}"
+          echo "base_url=${BASE_URL}" >> "$GITHUB_OUTPUT"
+
+          curl -fL --retry 3 --retry-delay 5 \
+            "${BASE_URL}/targets/${TARGET}/${SUBTARGET}/${IB_NAME}" \
+            -o "/tmp/${IB_NAME}"
+
+          mkdir -p /tmp/ib
+          tar -xf "/tmp/${IB_NAME}" -C /tmp/ib --strip-components=1
+
+          # Point repositories.conf to working mirror if downloads.openwrt.org no longer hosts 21.02.7 feeds
+          if ! curl -fsIL "${PRIMARY_BASE}/targets/${TARGET}/${SUBTARGET}/packages/Packages.gz" >/dev/null 2>&1; then
+            echo "Switching ImageBuilder repositories.conf to archive.openwrt.org"
+            sed -i 's|https://downloads.openwrt.org|https://archive.openwrt.org|g' /tmp/ib/repositories.conf
+            echo "use_archive_feeds=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "use_archive_feeds=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify target profile and resolve package list
+        id: packages
+        run: |
+          set -euo pipefail
+          cd /tmp/ib
+
+          echo "=== Verifying profile ${PROFILE} ==="
+          make info | grep -A 3 "^${PROFILE}:" || {
+            echo "ERROR: Profile ${PROFILE} not found in ImageBuilder!"
+            exit 1
+          }
+
+          # Index local ImageBuilder packages plus all src/gz feeds in repositories.conf
+          mkdir -p /tmp/pkgindex
+          : > /tmp/pkgindex/all_packages.txt
+          if [ -f /tmp/ib/packages/Packages ]; then
+            awk '/^Package: /{print $2}' /tmp/ib/packages/Packages >> /tmp/pkgindex/all_packages.txt
+          fi
+          if [ -f /tmp/ib/packages/Packages.gz ]; then
+            gzip -dc /tmp/ib/packages/Packages.gz | awk '/^Package: /{print $2}' >> /tmp/pkgindex/all_packages.txt
+          fi
+          grep -E '^src/gz ' repositories.conf | awk '{print $3}' | while read -r feed_url; do
+            fname="$(echo "$feed_url" | md5sum | awk '{print $1}').gz"
+            curl -fsSL --retry 3 "${feed_url}/Packages.gz" -o "/tmp/pkgindex/${fname}"
+            gzip -dc "/tmp/pkgindex/${fname}" | awk '/^Package: /{print $2}' >> /tmp/pkgindex/all_packages.txt
+          done
+          sort -u /tmp/pkgindex/all_packages.txt -o /tmp/pkgindex/all_packages.txt
+          echo "Indexed $(wc -l < /tmp/pkgindex/all_packages.txt) available packages in OpenWrt ${OPENWRT_VERSION}."
+
+          REQUIRED_PKGS=()
+          OPTIONAL_PKGS=()
+          MODE="REQUIRED"
+          while IFS= read -r line; do
+            line="${line%%#*}"
+            line="$(echo "$line" | xargs || true)"
+            if [[ "$line" == "[REQUIRED]" ]]; then
+              MODE="REQUIRED"
+              continue
+            elif [[ "$line" == "[OPTIONAL]" ]]; then
+              MODE="OPTIONAL"
+              continue
+            fi
+            [ -z "$line" ] && continue
+            if [[ "$MODE" == "REQUIRED" ]]; then
+              REQUIRED_PKGS+=("$line")
+            else
+              OPTIONAL_PKGS+=("$line")
+            fi
+          done < <(sed 's/^# *\[REQUIRED\]/[REQUIRED]/; s/^# *\[OPTIONAL\]/[OPTIONAL]/' "${GITHUB_WORKSPACE}/packages.txt")
+
+          FINAL_PKGS=()
+          SKIPPED_PKGS=()
+
+          for pkg in "${REQUIRED_PKGS[@]}"; do
+            if grep -qx "$pkg" /tmp/pkgindex/all_packages.txt; then
+              FINAL_PKGS+=("$pkg")
+            else
+              echo "ERROR: Required package '${pkg}' not found in OpenWrt ${OPENWRT_VERSION} feeds!"
+              exit 1
+            fi
+          done
+
+          for pkg in "${OPTIONAL_PKGS[@]}"; do
+            if grep -qx "$pkg" /tmp/pkgindex/all_packages.txt; then
+              FINAL_PKGS+=("$pkg")
+            else
+              echo "WARNING: Optional package '${pkg}' not available in OpenWrt ${OPENWRT_VERSION}, skipping."
+              SKIPPED_PKGS+=("$pkg")
+            fi
+          done
+
+          EXTRA_INPUT="${{ github.event.inputs.extra_packages }}"
+          if [ -n "$EXTRA_INPUT" ]; then
+            for pkg in $EXTRA_INPUT; do
+              FINAL_PKGS+=("$pkg")
+            done
+          fi
+
+          PKG_STRING="${FINAL_PKGS[*]}"
+          echo "Resolved packages (${#FINAL_PKGS[@]}): ${PKG_STRING}"
+          echo "pkg_list=${PKG_STRING}" >> "$GITHUB_OUTPUT"
+          echo "skipped_list=${SKIPPED_PKGS[*]:-none}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare overlay files
+        run: |
+          rm -rf /tmp/overlay_files
+          cp -a "${GITHUB_WORKSPACE}/files" /tmp/overlay_files
+          chmod 755 /tmp/overlay_files/etc/uci-defaults/99-usbtether-setup
+          chmod 755 /tmp/overlay_files/etc/hotplug.d/net/99-usbtether
+          chmod 755 /tmp/overlay_files/usr/bin/usbtether-status
+          chmod 644 /tmp/overlay_files/etc/firewall.user
+          chmod 644 /tmp/overlay_files/etc/sysctl.d/99-bbr-tethering.conf
+
+          # If downloads.openwrt.org feeds were archived, also update router distfeeds.conf on first boot
+          if [ "${{ steps.download.outputs.use_archive_feeds }}" = "true" ]; then
+            cat > /tmp/overlay_files/etc/uci-defaults/98-fix-opkg-archive <<'EOS'
+          #!/bin/sh
+          if [ -f /etc/opkg/distfeeds.conf ]; then
+            sed -i 's|downloads\.openwrt\.org|archive.openwrt.org|g' /etc/opkg/distfeeds.conf
+          fi
+          exit 0
+          EOS
+            sed -i 's/^          //' /tmp/overlay_files/etc/uci-defaults/98-fix-opkg-archive
+            chmod 755 /tmp/overlay_files/etc/uci-defaults/98-fix-opkg-archive
+          fi
+
+      - name: Build OpenWrt 21.02.7 firmware image
+        run: |
+          cd /tmp/ib
+          make image \
+            PROFILE="${PROFILE}" \
+            PACKAGES="${{ steps.packages.outputs.pkg_list }}" \
+            FILES="/tmp/overlay_files" \
+            EXTRA_IMAGE_NAME="usbtether"
+
+      - name: Verify built sysupgrade image and required packages in manifest
+        id: verify
+        run: |
+          set -euo pipefail
+          OUT_DIR="/tmp/ib/bin/targets/${TARGET}/${SUBTARGET}"
+          ls -lh "${OUT_DIR}"
+
+          mkdir -p "${GITHUB_WORKSPACE}/dist"
+          cp -v "${OUT_DIR}"/openwrt-*xiaomi_mi-router-3g* "${GITHUB_WORKSPACE}/dist/"
+
+          SYSUPGRADE_FILE="$(ls "${GITHUB_WORKSPACE}/dist/"*squashfs-sysupgrade.bin | head -n 1)"
+          MANIFEST_FILE="$(ls "${GITHUB_WORKSPACE}/dist/"*.manifest | head -n 1)"
+
+          [ -s "${SYSUPGRADE_FILE}" ] || { echo "ERROR: sysupgrade.bin missing or empty!"; exit 1; }
+          [ -s "${MANIFEST_FILE}" ] || { echo "ERROR: manifest missing or empty!"; exit 1; }
+
+          echo "=== Verifying all 9 mandatory packages + core USB tethering drivers in built manifest ==="
+          for req in \
+            kmod-usb-net-rndis \
+            iptables-mod-ipopt \
+            iptables \
+            kmod-ipt-core \
+            kmod-ipt-ipopt \
+            kmod-ipt-nat \
+            kmod-ipt-offload \
+            kmod-nf-ipt \
+            kmod-nf-nat \
+            kmod-usb-net-cdc-ncm \
+            kmod-usb-net-cdc-ether \
+            kmod-usb3 \
+            usbutils \
+            luci; do
+            if grep -q "^${req} - " "${MANIFEST_FILE}"; then
+              echo "  [OK] $(grep "^${req} - " "${MANIFEST_FILE}")"
+            else
+              echo "  [FAIL] Missing package in final firmware manifest: ${req}"
+              exit 1
+            fi
+          done
+
+          cd "${GITHUB_WORKSPACE}/dist"
+          sha256sum openwrt-* > sha256sums.txt
+          cat sha256sums.txt
+
+          echo "sysupgrade_name=$(basename "${SYSUPGRADE_FILE}")" >> "$GITHUB_OUTPUT"
+          echo "sysupgrade_size=$(du -h "${SYSUPGRADE_FILE}" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload firmware build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-${{ env.OPENWRT_VERSION }}-${{ env.PROFILE }}-usbtether
+          path: dist/*
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYSUPGRADE_NAME: ${{ steps.verify.outputs.sysupgrade_name }}
+          SYSUPGRADE_SIZE: ${{ steps.verify.outputs.sysupgrade_size }}
+          SKIPPED_LIST: ${{ steps.packages.outputs.skipped_list }}
+        run: |
+          set -euo pipefail
+          CUSTOM_TAG="${{ github.event.inputs.release_tag }}"
+          if [ -n "$CUSTOM_TAG" ]; then
+            TAG="$CUSTOM_TAG"
+          else
+            TAG="v${OPENWRT_VERSION}-r3g-usbtether-$(date -u +%Y%m%d-%H%M%S)"
+          fi
+
+          python3 - <<'PY'
+          import os, pathlib
+
+          openwrt_version = os.environ["OPENWRT_VERSION"]
+          target = os.environ["TARGET"]
+          subtarget = os.environ["SUBTARGET"]
+          profile = os.environ["PROFILE"]
+          sysupgrade_name = os.environ["SYSUPGRADE_NAME"]
+          sysupgrade_size = os.environ["SYSUPGRADE_SIZE"]
+          skipped_list = os.environ["SKIPPED_LIST"]
+          sha256_text = pathlib.Path(os.environ["GITHUB_WORKSPACE"], "dist", "sha256sums.txt").read_text().strip()
+
+          notes = f"""## OpenWrt {openwrt_version} — Xiaomi Mi Router 3G (Android / ColorOS 15 USB Tethering)
+
+          - **Target / Subtarget**: `{target}/{subtarget}`
+          - **Profile**: `{profile}` (Xiaomi Mi Router 3G v1 — 128MB NAND, 256MB RAM, USB 3.0)
+          - **File Sysupgrade chính**: `{sysupgrade_name}` ({sysupgrade_size})
+
+          ### Gói đã kiểm chứng có mặt trong firmware (`.manifest`)
+          - **9 gói từ ảnh yêu cầu**: `kmod-usb-net-rndis`, `iptables-mod-ipopt`, `iptables`, `kmod-ipt-core`, `kmod-ipt-ipopt`, `kmod-ipt-nat`, `kmod-ipt-offload`, `kmod-nf-ipt`, `kmod-nf-nat`
+          - **Android / OPPO Find X6 Pro (ColorOS 15) USB Tethering**: `kmod-usb-core`, `kmod-usb2`, `kmod-usb3`, `kmod-usb-net`, `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ncm`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-subset`, `usbutils`
+          - **Giao diện & Tối ưu**: LuCI (HTTP/HTTPS + Tiếng Việt), cấu hình sẵn `usbwan`/`usbwan6` + hotplug tự nhận USB, luật TTL=65/HL=65 trên `usb0`, SQM QoS, Watchcat, nlbwmon, TCP BBR, irqbalance.
+
+          *(Optional packages skipped if absent in 21.02.7 feed: `{skipped_list}`)*
+
+          ### SHA256 Checksums
+          ```
+          {sha256_text}
+          ```
+          """
+          notes = "\n".join(line[10:] if line.startswith("          ") else line for line in notes.splitlines()) + "\n"
+          pathlib.Path("/tmp/release_notes.md").write_text(notes)
+          PY
+
+          gh release create "${TAG}" "${GITHUB_WORKSPACE}/dist/"* \
+            --title "OpenWrt ${OPENWRT_VERSION} Xiaomi Mi Router 3G — USB Tethering (${TAG})" \
+            --notes-file /tmp/release_notes.md

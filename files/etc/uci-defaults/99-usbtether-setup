@@ -1,0 +1,55 @@
+#!/bin/sh
+
+# First-boot configuration for Xiaomi Mi Router 3G USB Tethering (OpenWrt 21.02.7)
+# Optimized for Android / OPPO Find X6 Pro (ColorOS 15) USB tethering.
+
+# System identity & Vietnam timezone
+uci set system.@system[0].hostname='MiRouter3G'
+uci set system.@system[0].zonename='Asia/Ho_Chi_Minh'
+uci set system.@system[0].timezone='ICT-7'
+
+# USB Tethering IPv4 WAN interface (RNDIS / CDC-NCM / CDC-ECM)
+uci -q delete network.usbwan
+uci set network.usbwan='interface'
+uci set network.usbwan.proto='dhcp'
+uci set network.usbwan.device='usb0'
+uci set network.usbwan.metric='10'
+uci set network.usbwan.peerdns='1'
+
+# USB Tethering IPv6 WAN interface
+uci -q delete network.usbwan6
+uci set network.usbwan6='interface'
+uci set network.usbwan6.proto='dhcpv6'
+uci set network.usbwan6.device='@usbwan'
+uci set network.usbwan6.reqaddress='try'
+uci set network.usbwan6.reqprefix='auto'
+uci set network.usbwan6.metric='10'
+
+# Attach usbwan & usbwan6 to the 'wan' firewall zone
+idx=0
+while uci -q get "firewall.@zone[$idx]" >/dev/null 2>&1; do
+	if [ "$(uci -q get "firewall.@zone[$idx].name")" = "wan" ]; then
+		uci -q del_list "firewall.@zone[$idx].network=usbwan"
+		uci -q del_list "firewall.@zone[$idx].network=usbwan6"
+		uci add_list "firewall.@zone[$idx].network=usbwan"
+		uci add_list "firewall.@zone[$idx].network=usbwan6"
+		break
+	fi
+	idx=$((idx + 1))
+done
+
+# Keep flow offloading off by default so iptables mangle TTL rules apply to usb0
+uci set firewall.@defaults[0].flow_offloading='0'
+uci set firewall.@defaults[0].flow_offloading_hw='0'
+
+# Enable irqbalance on MT7621 dual-core 4-thread CPU if installed
+if uci -q get irqbalance.irqbalance >/dev/null 2>&1; then
+	uci set irqbalance.irqbalance.enabled='1'
+fi
+
+uci commit system
+uci commit network
+uci commit firewall
+uci -q commit irqbalance
+
+exit 0
