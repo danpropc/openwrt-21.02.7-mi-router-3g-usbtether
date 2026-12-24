@@ -1,0 +1,973 @@
+<%+header%>
+
+<style>
+.qyan-wrap {
+	max-width: 1120px;
+	margin: 0 auto;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.qyan-card {
+	background: rgba(255, 255, 255, 0.92);
+	border: 1px solid rgba(94, 114, 228, 0.16);
+	border-radius: 14px;
+	padding: 20px;
+	margin-bottom: 18px;
+	box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+	.qyan-card {
+		background: rgba(30, 34, 48, 0.88);
+		border-color: rgba(129, 140, 248, 0.22);
+		color: #e5e7eb;
+	}
+}
+body[data-theme="dark"] .qyan-card,
+.dark .qyan-card {
+	background: rgba(30, 34, 48, 0.88);
+	border-color: rgba(129, 140, 248, 0.22);
+	color: #e5e7eb;
+}
+.qyan-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.qyan-title {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.qyan-subtitle {
+	font-size: 0.86rem;
+	opacity: 0.72;
+	margin-top: 3px;
+}
+.qyan-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	user-select: none;
+	font-weight: 600;
+}
+.qyan-switch input {
+	display: none;
+}
+.qyan-switch-track {
+	width: 48px;
+	height: 26px;
+	background: #cbd5e1;
+	border-radius: 999px;
+	position: relative;
+	transition: background 0.2s;
+}
+.qyan-switch-track::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+	transition: transform 0.2s;
+}
+.qyan-switch input:checked + .qyan-switch-track {
+	background: #5e72e4;
+}
+.qyan-switch input:checked + .qyan-switch-track::after {
+	transform: translateX(22px);
+}
+.qyan-mode-group {
+	display: inline-flex;
+	background: rgba(94, 114, 228, 0.08);
+	border-radius: 10px;
+	padding: 4px;
+	gap: 4px;
+	margin-bottom: 16px;
+	flex-wrap: wrap;
+}
+.qyan-mode-btn {
+	border: none;
+	background: transparent;
+	padding: 7px 14px;
+	border-radius: 8px;
+	font-size: 0.86rem;
+	font-weight: 600;
+	cursor: pointer;
+	color: inherit;
+	opacity: 0.75;
+	transition: all 0.18s;
+}
+.qyan-mode-btn.active {
+	background: #5e72e4;
+	color: #fff;
+	opacity: 1;
+	box-shadow: 0 2px 8px rgba(94, 114, 228, 0.35);
+}
+.qyan-sliders {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 18px;
+	margin-bottom: 14px;
+}
+.qyan-slider-box {
+	background: rgba(94, 114, 228, 0.05);
+	border: 1px solid rgba(94, 114, 228, 0.12);
+	border-radius: 12px;
+	padding: 14px;
+}
+.qyan-slider-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 10px;
+	gap: 8px;
+}
+.qyan-slider-label {
+	font-weight: 600;
+	font-size: 0.92rem;
+}
+.qyan-num-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.qyan-num-input {
+	width: 78px !important;
+	padding: 4px 8px !important;
+	border-radius: 8px !important;
+	border: 1px solid rgba(94, 114, 228, 0.35) !important;
+	text-align: right;
+	font-weight: 700;
+	font-size: 0.92rem;
+}
+.qyan-range {
+	width: 100%;
+	height: 6px;
+	accent-color: #5e72e4;
+	cursor: pointer;
+}
+.qyan-presets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 10px;
+}
+.qyan-chip {
+	border: 1px solid rgba(94, 114, 228, 0.28);
+	background: transparent;
+	color: inherit;
+	border-radius: 999px;
+	padding: 3px 10px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.15s;
+}
+.qyan-chip:hover {
+	background: #5e72e4;
+	border-color: #5e72e4;
+	color: #fff;
+}
+.qyan-btn {
+	border: none;
+	border-radius: 9px;
+	padding: 8px 16px;
+	font-size: 0.88rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: opacity 0.15s, transform 0.1s;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.qyan-btn:hover { opacity: 0.92; }
+.qyan-btn:active { transform: scale(0.98); }
+.qyan-btn-primary { background: #5e72e4; color: #fff; }
+.qyan-btn-success { background: #10b981; color: #fff; }
+.qyan-btn-warning { background: #f59e0b; color: #fff; }
+.qyan-btn-danger  { background: #ef4444; color: #fff; }
+.qyan-btn-ghost   {
+	background: rgba(148, 163, 184, 0.16);
+	color: inherit;
+}
+.qyan-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+.qyan-stat {
+	background: rgba(94, 114, 228, 0.06);
+	border: 1px solid rgba(94, 114, 228, 0.12);
+	border-radius: 12px;
+	padding: 12px 14px;
+}
+.qyan-stat-val {
+	font-size: 1.45rem;
+	font-weight: 800;
+	line-height: 1.1;
+}
+.qyan-stat-lbl {
+	font-size: 0.8rem;
+	opacity: 0.72;
+	margin-top: 4px;
+}
+.qyan-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 14px;
+}
+.qyan-search {
+	flex: 1 1 240px;
+	padding: 8px 12px !important;
+	border-radius: 10px !important;
+	border: 1px solid rgba(94, 114, 228, 0.28) !important;
+	font-size: 0.9rem;
+}
+.qyan-dev-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.qyan-dev {
+	border: 1px solid rgba(148, 163, 184, 0.26);
+	border-radius: 12px;
+	padding: 14px 16px;
+	transition: border-color 0.2s;
+}
+.qyan-dev.is-blocked {
+	border-color: rgba(239, 68, 68, 0.45);
+	background: rgba(239, 68, 68, 0.04);
+}
+.qyan-dev.is-custom {
+	border-color: rgba(94, 114, 228, 0.45);
+}
+.qyan-dev-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.qyan-dev-info {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 220px;
+	flex: 1;
+}
+.qyan-dev-name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 700;
+	font-size: 0.98rem;
+	flex-wrap: wrap;
+}
+.qyan-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	display: inline-block;
+	flex-shrink: 0;
+}
+.qyan-dot.online { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+.qyan-dot.offline { background: #94a3b8; }
+.qyan-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.qyan-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 0.78rem;
+	font-weight: 600;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: rgba(148, 163, 184, 0.16);
+}
+.qyan-badge-mac {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	background: rgba(94, 114, 228, 0.13);
+	color: #4f46e5;
+	cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+	.qyan-badge-mac { color: #a5b4fc; }
+}
+body[data-theme="dark"] .qyan-badge-mac,
+.dark .qyan-badge-mac { color: #a5b4fc; }
+.qyan-badge-5g  { background: rgba(16, 185, 129, 0.15); color: #059669; }
+.qyan-badge-2g  { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+.qyan-badge-lan { background: rgba(245, 158, 11, 0.15); color: #d97706; }
+.qyan-badge-limit { background: rgba(94, 114, 228, 0.16); color: #4338ca; }
+.qyan-badge-vip   { background: rgba(16, 185, 129, 0.18); color: #047857; }
+.qyan-badge-block { background: rgba(239, 68, 68, 0.18); color: #dc2626; }
+.qyan-dev-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.qyan-editor {
+	display: none;
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px dashed rgba(148, 163, 184, 0.35);
+}
+.qyan-editor.open { display: block; }
+.qyan-editor-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 12px;
+	margin-bottom: 12px;
+}
+.qyan-field label {
+	display: block;
+	font-size: 0.82rem;
+	font-weight: 600;
+	margin-bottom: 5px;
+	opacity: 0.85;
+}
+.qyan-field input[type="text"] {
+	width: 100%;
+	padding: 7px 10px !important;
+	border-radius: 8px !important;
+	border: 1px solid rgba(94, 114, 228, 0.3) !important;
+}
+.qyan-editor-btns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+.qyan-toast {
+	position: fixed;
+	bottom: 22px;
+	right: 22px;
+	background: #1e293b;
+	color: #fff;
+	padding: 11px 18px;
+	border-radius: 10px;
+	font-size: 0.88rem;
+	font-weight: 600;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+	opacity: 0;
+	transform: translateY(10px);
+	pointer-events: none;
+	transition: all 0.25s;
+	z-index: 9999;
+}
+.qyan-toast.show {
+	opacity: 1;
+	transform: translateY(0);
+}
+.qyan-manual-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 10px;
+	align-items: end;
+}
+</style>
+
+<div class="qyan-wrap">
+	<!-- TOP CARD: Global Speed Limit Slider -->
+	<div class="qyan-card">
+		<div class="qyan-header">
+			<div>
+				<h2 class="qyan-title">
+					<span>⚡ Giới hạn tốc độ mạng chung</span>
+					<span id="qyan-engine-badge" class="qyan-badge">Đang kiểm tra...</span>
+				</h2>
+				<div class="qyan-subtitle">
+					Điều chỉnh tốc độ mạng áp dụng chung cho tất cả thiết bị kết nối (thiết bị có quy tắc riêng hoặc VIP sẽ được ưu tiên theo cài đặt riêng).
+				</div>
+			</div>
+			<label class="qyan-switch">
+				<input type="checkbox" id="g-enabled">
+				<span class="qyan-switch-track"></span>
+				<span id="g-enabled-label">Đang tắt</span>
+			</label>
+		</div>
+
+		<div class="qyan-mode-group" role="group" aria-label="Chế độ giới hạn chung">
+			<button type="button" class="qyan-mode-btn active" data-mode="per_device" id="mode-per-device">
+				Mỗi thiết bị tối đa X Mbps
+			</button>
+			<button type="button" class="qyan-mode-btn" data-mode="shared" id="mode-shared">
+				Tổng băng thông chung cả mạng
+			</button>
+		</div>
+
+		<div class="qyan-sliders">
+			<div class="qyan-slider-box">
+				<div class="qyan-slider-top">
+					<span class="qyan-slider-label">⬇ Tốc độ Tải xuống (Download)</span>
+					<span class="qyan-num-wrap">
+						<input type="number" id="g-dl-num" class="qyan-num-input" min="0.5" max="1000" step="0.5" value="50">
+						<strong>Mbps</strong>
+					</span>
+				</div>
+				<input type="range" id="g-dl-range" class="qyan-range" min="0.5" max="200" step="0.5" value="50">
+				<div class="qyan-presets" data-target="g-dl">
+					<button type="button" class="qyan-chip" data-val="5">5M</button>
+					<button type="button" class="qyan-chip" data-val="10">10M</button>
+					<button type="button" class="qyan-chip" data-val="20">20M</button>
+					<button type="button" class="qyan-chip" data-val="50">50M</button>
+					<button type="button" class="qyan-chip" data-val="100">100M</button>
+					<button type="button" class="qyan-chip" data-val="200">200M</button>
+				</div>
+			</div>
+
+			<div class="qyan-slider-box">
+				<div class="qyan-slider-top">
+					<span class="qyan-slider-label">⬆ Tốc độ Tải lên (Upload)</span>
+					<span class="qyan-num-wrap">
+						<input type="number" id="g-ul-num" class="qyan-num-input" min="0.5" max="1000" step="0.5" value="25">
+						<strong>Mbps</strong>
+					</span>
+				</div>
+				<input type="range" id="g-ul-range" class="qyan-range" min="0.5" max="100" step="0.5" value="25">
+				<div class="qyan-presets" data-target="g-ul">
+					<button type="button" class="qyan-chip" data-val="2">2M</button>
+					<button type="button" class="qyan-chip" data-val="5">5M</button>
+					<button type="button" class="qyan-chip" data-val="10">10M</button>
+					<button type="button" class="qyan-chip" data-val="25">25M</button>
+					<button type="button" class="qyan-chip" data-val="50">50M</button>
+					<button type="button" class="qyan-chip" data-val="100">100M</button>
+				</div>
+			</div>
+		</div>
+
+		<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+			<span id="g-mode-hint" class="qyan-subtitle" style="margin:0;">
+				Mỗi thiết bị kết nối vào Wi-Fi/LAN sẽ được giới hạn độc lập ở mức trên.
+			</span>
+			<button type="button" id="btn-save-global" class="qyan-btn qyan-btn-primary">
+				💾 Áp dụng tốc độ chung
+			</button>
+		</div>
+	</div>
+
+	<!-- DEVICE MANAGEMENT CARD -->
+	<div class="qyan-card">
+		<div class="qyan-header">
+			<div>
+				<h2 class="qyan-title">📱 Danh sách thiết bị kết nối & Giới hạn theo địa chỉ MAC</h2>
+				<div class="qyan-subtitle">
+					Nhận diện thiết bị theo địa chỉ MAC cố định (tự động giữ nguyên giới hạn ngay cả khi thiết bị đổi IP). Bấm vào địa chỉ MAC để sao chép.
+				</div>
+			</div>
+			<button type="button" id="btn-refresh" class="qyan-btn qyan-btn-ghost">🔄 Làm mới</button>
+		</div>
+
+		<div class="qyan-stats">
+			<div class="qyan-stat">
+				<div class="qyan-stat-val" id="stat-online">0</div>
+				<div class="qyan-stat-lbl">Thiết bị đang Online</div>
+			</div>
+			<div class="qyan-stat">
+				<div class="qyan-stat-val" id="stat-custom">0</div>
+				<div class="qyan-stat-lbl">Đang giới hạn riêng</div>
+			</div>
+			<div class="qyan-stat">
+				<div class="qyan-stat-val" id="stat-blocked">0</div>
+				<div class="qyan-stat-lbl">Đang bị chặn mạng</div>
+			</div>
+		</div>
+
+		<div class="qyan-toolbar">
+			<input type="text" id="dev-search" class="qyan-search" placeholder="Tìm theo tên thiết bị, địa chỉ MAC hoặc IP...">
+		</div>
+
+		<div id="dev-list" class="qyan-dev-list">
+			<div style="text-align:center; padding:24px; opacity:0.65;">Đang tải danh sách thiết bị...</div>
+		</div>
+	</div>
+
+	<!-- MANUAL ADD BY MAC -->
+	<div class="qyan-card">
+		<h3 class="qyan-title" style="font-size:1.05rem; margin-bottom:12px;">➕ Thêm giới hạn thủ công theo địa chỉ MAC</h3>
+		<div class="qyan-manual-grid">
+			<div class="qyan-field">
+				<label>Địa chỉ MAC *</label>
+				<input type="text" id="m-mac" placeholder="AA:BB:CC:DD:EE:FF">
+			</div>
+			<div class="qyan-field">
+				<label>Tên gợi nhớ</label>
+				<input type="text" id="m-name" placeholder="VD: TV Phòng Khách">
+			</div>
+			<div class="qyan-field">
+				<label>Tải xuống (Mbps)</label>
+				<input type="number" id="m-dl" class="qyan-num-input" style="width:100% !important; text-align:left;" min="0" max="1000" step="0.5" value="10">
+			</div>
+			<div class="qyan-field">
+				<label>Tải lên (Mbps)</label>
+				<input type="number" id="m-ul" class="qyan-num-input" style="width:100% !important; text-align:left;" min="0" max="1000" step="0.5" value="5">
+			</div>
+			<div>
+				<button type="button" id="btn-add-manual" class="qyan-btn qyan-btn-primary" style="width:100%; justify-content:center;">
+					➕ Thêm thiết bị
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div id="qyan-toast" class="qyan-toast"></div>
+
+<script>
+(function() {
+	var TOKEN = '<%=luci.dispatcher.context.authtoken or ""%>' || (window.L && L.env && L.env.token) || '';
+	var URL_STATUS = '<%=luci.dispatcher.build_url("admin", "qyan_devices", "api_status")%>';
+	var URL_SAVE_GLOBAL = '<%=luci.dispatcher.build_url("admin", "qyan_devices", "api_save_global")%>';
+	var URL_SAVE_DEVICE = '<%=luci.dispatcher.build_url("admin", "qyan_devices", "api_save_device")%>';
+	var URL_DELETE_DEVICE = '<%=luci.dispatcher.build_url("admin", "qyan_devices", "api_delete_device")%>';
+
+	var state = {
+		global: { enabled: false, mode: 'per_device', dl_mbps: 50, ul_mbps: 25 },
+		devices: [],
+		openMacs: {}
+	};
+
+	function showToast(msg, isErr) {
+		var t = document.getElementById('qyan-toast');
+		t.textContent = msg;
+		t.style.background = isErr ? '#dc2626' : '#1e293b';
+		t.classList.add('show');
+		clearTimeout(t._timer);
+		t._timer = setTimeout(function() { t.classList.remove('show'); }, 3000);
+	}
+
+	function postForm(url, data) {
+		var body = new URLSearchParams();
+		body.append('token', TOKEN);
+		Object.keys(data).forEach(function(k) { body.append(k, String(data[k])); });
+		return fetch(url, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: body.toString(),
+			credentials: 'same-origin'
+		}).then(function(r) { return r.json(); });
+	}
+
+	function esc(s) {
+		return String(s || '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;');
+	}
+
+	function updateModeUI(mode) {
+		state.global.mode = mode;
+		document.getElementById('mode-per-device').classList.toggle('active', mode === 'per_device');
+		document.getElementById('mode-shared').classList.toggle('active', mode === 'shared');
+		document.getElementById('g-mode-hint').textContent = (mode === 'shared')
+			? 'Tất cả thiết bị chưa có quy tắc riêng sẽ dùng chung tổng băng thông này.'
+			: 'Mỗi thiết bị kết nối vào Wi-Fi/LAN sẽ được giới hạn độc lập tối đa ở mức trên.';
+	}
+
+	function syncGlobalUI(g, nftActive) {
+		state.global = g;
+		var cb = document.getElementById('g-enabled');
+		cb.checked = !!g.enabled;
+		document.getElementById('g-enabled-label').textContent = g.enabled ? 'Đang bật' : 'Đang tắt';
+		document.getElementById('g-dl-num').value = g.dl_mbps;
+		document.getElementById('g-dl-range').value = Math.min(200, Math.max(0.5, g.dl_mbps));
+		document.getElementById('g-ul-num').value = g.ul_mbps;
+		document.getElementById('g-ul-range').value = Math.min(100, Math.max(0.5, g.ul_mbps));
+		updateModeUI(g.mode || 'per_device');
+
+		var badge = document.getElementById('qyan-engine-badge');
+		if (nftActive) {
+			badge.textContent = '● Đang hoạt động';
+			badge.className = 'qyan-badge qyan-badge-5g';
+		} else {
+			badge.textContent = '○ Chưa có giới hạn nào';
+			badge.className = 'qyan-badge';
+		}
+	}
+
+	function policyBadge(dev) {
+		if (dev.blocked) {
+			return '<span class="qyan-badge qyan-badge-block">⛔ Đã chặn mạng</span>';
+		}
+		if (dev.exempt) {
+			return '<span class="qyan-badge qyan-badge-vip">⭐ VIP (Không giới hạn)</span>';
+		}
+		if (dev.enabled && (dev.dl_mbps > 0 || dev.ul_mbps > 0)) {
+			var dl = dev.dl_mbps > 0 ? ('↓ ' + dev.dl_mbps + 'M') : '↓ Max';
+			var ul = dev.ul_mbps > 0 ? ('↑ ' + dev.ul_mbps + 'M') : '↑ Max';
+			return '<span class="qyan-badge qyan-badge-limit">⚡ Riêng: ' + dl + ' / ' + ul + '</span>';
+		}
+		if (state.global.enabled) {
+			var prefix = (state.global.mode === 'shared') ? 'Chung tổng: ' : 'Theo chung: ';
+			return '<span class="qyan-badge">🌐 ' + prefix + '↓ ' + state.global.dl_mbps + 'M / ↑ ' + state.global.ul_mbps + 'M</span>';
+		}
+		return '<span class="qyan-badge">Không giới hạn</span>';
+	}
+
+	function connBadge(dev) {
+		if (!dev.online) return '<span class="qyan-badge">Offline</span>';
+		if (dev.conn_type === 'Wi-Fi 5GHz') {
+			var sig5 = (dev.signal !== null && dev.signal !== undefined) ? (' ' + dev.signal + ' dBm') : '';
+			return '<span class="qyan-badge qyan-badge-5g">📶 Wi-Fi 5GHz' + sig5 + '</span>';
+		}
+		if (dev.conn_type === 'Wi-Fi 2.4GHz') {
+			var sig2 = (dev.signal !== null && dev.signal !== undefined) ? (' ' + dev.signal + ' dBm') : '';
+			return '<span class="qyan-badge qyan-badge-2g">📶 Wi-Fi 2.4GHz' + sig2 + '</span>';
+		}
+		return '<span class="qyan-badge qyan-badge-lan">🔌 LAN</span>';
+	}
+
+	function renderDevices() {
+		var q = (document.getElementById('dev-search').value || '').trim().toLowerCase();
+		var list = document.getElementById('dev-list');
+
+		var onlineCount = 0, customCount = 0, blockedCount = 0;
+		state.devices.forEach(function(d) {
+			if (d.online) onlineCount++;
+			if (d.blocked) blockedCount++;
+			else if (d.enabled && (d.dl_mbps > 0 || d.ul_mbps > 0)) customCount++;
+		});
+		document.getElementById('stat-online').textContent = onlineCount;
+		document.getElementById('stat-custom').textContent = customCount;
+		document.getElementById('stat-blocked').textContent = blockedCount;
+
+		var filtered = state.devices.filter(function(d) {
+			if (!q) return true;
+			var hay = [d.custom_name, d.hostname, d.mac, d.ip, d.conn_type].join(' ').toLowerCase();
+			return hay.indexOf(q) !== -1;
+		});
+
+		if (!filtered.length) {
+			list.innerHTML = '<div style="text-align:center; padding:24px; opacity:0.65;">Không tìm thấy thiết bị nào.</div>';
+			return;
+		}
+
+		list.innerHTML = filtered.map(function(d) {
+			var displayName = d.custom_name || d.hostname || 'Thiết bị chưa đặt tên';
+			var cls = 'qyan-dev';
+			if (d.blocked) cls += ' is-blocked';
+			else if (d.enabled && (d.dl_mbps > 0 || d.ul_mbps > 0)) cls += ' is-custom';
+
+			var isOpen = !!state.openMacs[d.mac];
+			var dlVal = d.dl_mbps > 0 ? d.dl_mbps : 10;
+			var ulVal = d.ul_mbps > 0 ? d.ul_mbps : 5;
+			var macId = d.mac.replace(/:/g, '');
+
+			return '' +
+			'<div class="' + cls + '" data-mac="' + esc(d.mac) + '">' +
+				'<div class="qyan-dev-row">' +
+					'<div class="qyan-dev-info">' +
+						'<div class="qyan-dev-name">' +
+							'<span class="qyan-dot ' + (d.online ? 'online' : 'offline') + '"></span>' +
+							'<span>' + esc(displayName) + '</span>' +
+							(d.custom_name && d.hostname && d.custom_name !== d.hostname
+								? '<span style="font-weight:400; font-size:0.82rem; opacity:0.65;">(' + esc(d.hostname) + ')</span>'
+								: '') +
+							connBadge(d) +
+						'</div>' +
+						'<div class="qyan-meta">' +
+							'<span class="qyan-badge qyan-badge-mac" title="Bấm để sao chép MAC" data-copy-mac="' + esc(d.mac) + '">MAC: ' + esc(d.mac) + '</span>' +
+							(d.ip ? '<span class="qyan-badge">IP: ' + esc(d.ip) + '</span>' : '') +
+							policyBadge(d) +
+						'</div>' +
+					'</div>' +
+					'<div class="qyan-dev-actions">' +
+						'<button type="button" class="qyan-btn qyan-btn-primary btn-toggle-edit" data-mac="' + esc(d.mac) + '">' +
+							(isOpen ? '▲ Đóng' : '⚙ Chỉnh tốc độ') +
+						'</button>' +
+						'<button type="button" class="qyan-btn ' + (d.blocked ? 'qyan-btn-success' : 'qyan-btn-danger') + ' btn-quick-block" data-mac="' + esc(d.mac) + '">' +
+							(d.blocked ? '🔓 Mở chặn' : '⛔ Chặn') +
+						'</button>' +
+					'</div>' +
+				'</div>' +
+
+				'<div class="qyan-editor ' + (isOpen ? 'open' : '') + '" id="ed-' + macId + '">' +
+					'<div class="qyan-editor-grid">' +
+						'<div class="qyan-field">' +
+							'<label>Tên gợi nhớ</label>' +
+							'<input type="text" id="name-' + macId + '" value="' + esc(d.custom_name || d.hostname) + '" placeholder="VD: Điện thoại của tôi">' +
+						'</div>' +
+						'<div class="qyan-field">' +
+							'<label>Tải xuống (Mbps — nhập 0 = không giới hạn)</label>' +
+							'<div style="display:flex; gap:8px; align-items:center;">' +
+								'<input type="range" class="qyan-range dev-dl-range" data-id="' + macId + '" min="0" max="200" step="0.5" value="' + Math.min(200, dlVal) + '">' +
+								'<input type="number" class="qyan-num-input" id="dl-' + macId + '" min="0" max="1000" step="0.5" value="' + dlVal + '">' +
+							'</div>' +
+							'<div class="qyan-presets">' +
+								'<button type="button" class="qyan-chip dev-preset" data-id="' + macId + '" data-dl="2" data-ul="1">2M/1M</button>' +
+								'<button type="button" class="qyan-chip dev-preset" data-id="' + macId + '" data-dl="5" data-ul="2">5M/2M</button>' +
+								'<button type="button" class="qyan-chip dev-preset" data-id="' + macId + '" data-dl="10" data-ul="5">10M/5M</button>' +
+								'<button type="button" class="qyan-chip dev-preset" data-id="' + macId + '" data-dl="25" data-ul="10">25M/10M</button>' +
+								'<button type="button" class="qyan-chip dev-preset" data-id="' + macId + '" data-dl="50" data-ul="25">50M/25M</button>' +
+							'</div>' +
+						'</div>' +
+						'<div class="qyan-field">' +
+							'<label>Tải lên (Mbps — nhập 0 = không giới hạn)</label>' +
+							'<div style="display:flex; gap:8px; align-items:center;">' +
+								'<input type="range" class="qyan-range dev-ul-range" data-id="' + macId + '" min="0" max="100" step="0.5" value="' + Math.min(100, ulVal) + '">' +
+								'<input type="number" class="qyan-num-input" id="ul-' + macId + '" min="0" max="1000" step="0.5" value="' + ulVal + '">' +
+							'</div>' +
+						'</div>' +
+					'</div>' +
+					'<div class="qyan-editor-btns">' +
+						'<button type="button" class="qyan-btn qyan-btn-primary btn-save-dev" data-mac="' + esc(d.mac) + '" data-id="' + macId + '">💾 Lưu giới hạn riêng</button>' +
+						'<button type="button" class="qyan-btn qyan-btn-success btn-vip-dev" data-mac="' + esc(d.mac) + '" data-id="' + macId + '">⭐ VIP (Miễn giới hạn chung)</button>' +
+						(d.has_rule ? '<button type="button" class="qyan-btn qyan-btn-ghost btn-del-dev" data-mac="' + esc(d.mac) + '">🗑 Xóa riêng (dùng theo chung)</button>' : '') +
+					'</div>' +
+				'</div>' +
+			'</div>';
+		}).join('');
+	}
+
+	function loadStatus(silent) {
+		return fetch(URL_STATUS, { credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				if (!res || !res.ok) throw new Error('API error');
+				syncGlobalUI(res.global, res.nft_active);
+				state.devices = res.devices || [];
+				renderDevices();
+				if (!silent) showToast('Đã cập nhật danh sách thiết bị');
+			})
+			.catch(function() {
+				if (!silent) showToast('Không thể tải dữ liệu từ router', true);
+			});
+	}
+
+	// Global slider & toggle bindings
+	document.getElementById('g-enabled').addEventListener('change', function() {
+		document.getElementById('g-enabled-label').textContent = this.checked ? 'Đang bật' : 'Đang tắt';
+	});
+	document.getElementById('mode-per-device').addEventListener('click', function() { updateModeUI('per_device'); });
+	document.getElementById('mode-shared').addEventListener('click', function() { updateModeUI('shared'); });
+
+	document.getElementById('g-dl-range').addEventListener('input', function() {
+		document.getElementById('g-dl-num').value = this.value;
+	});
+	document.getElementById('g-dl-num').addEventListener('input', function() {
+		var v = parseFloat(this.value) || 0.5;
+		document.getElementById('g-dl-range').value = Math.min(200, Math.max(0.5, v));
+	});
+	document.getElementById('g-ul-range').addEventListener('input', function() {
+		document.getElementById('g-ul-num').value = this.value;
+	});
+	document.getElementById('g-ul-num').addEventListener('input', function() {
+		var v = parseFloat(this.value) || 0.5;
+		document.getElementById('g-ul-range').value = Math.min(100, Math.max(0.5, v));
+	});
+
+	document.querySelectorAll('.qyan-presets[data-target]').forEach(function(box) {
+		var target = box.getAttribute('data-target');
+		box.addEventListener('click', function(e) {
+			var btn = e.target.closest('.qyan-chip');
+			if (!btn) return;
+			var v = btn.getAttribute('data-val');
+			document.getElementById(target + '-num').value = v;
+			document.getElementById(target + '-range').value = v;
+		});
+	});
+
+	document.getElementById('btn-save-global').addEventListener('click', function() {
+		var btn = this;
+		btn.disabled = true;
+		postForm(URL_SAVE_GLOBAL, {
+			enabled: document.getElementById('g-enabled').checked ? '1' : '0',
+			mode: state.global.mode,
+			dl_mbps: document.getElementById('g-dl-num').value,
+			ul_mbps: document.getElementById('g-ul-num').value
+		}).then(function(res) {
+			btn.disabled = false;
+			if (res && res.ok) {
+				showToast('Đã áp dụng tốc độ mạng chung!');
+				loadStatus(true);
+			} else {
+				showToast('Lỗi khi áp dụng cài đặt chung', true);
+			}
+		}).catch(function() {
+			btn.disabled = false;
+			showToast('Lỗi kết nối tới router', true);
+		});
+	});
+
+	document.getElementById('btn-refresh').addEventListener('click', function() { loadStatus(false); });
+	document.getElementById('dev-search').addEventListener('input', renderDevices);
+
+	// Delegated events on device list
+	var devList = document.getElementById('dev-list');
+	devList.addEventListener('input', function(e) {
+		if (e.target.classList.contains('dev-dl-range')) {
+			var id = e.target.getAttribute('data-id');
+			document.getElementById('dl-' + id).value = e.target.value;
+		} else if (e.target.classList.contains('dev-ul-range')) {
+			var id2 = e.target.getAttribute('data-id');
+			document.getElementById('ul-' + id2).value = e.target.value;
+		}
+	});
+
+	devList.addEventListener('click', function(e) {
+		var copyEl = e.target.closest('[data-copy-mac]');
+		if (copyEl) {
+			var m = copyEl.getAttribute('data-copy-mac');
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(m).then(function() { showToast('Đã sao chép MAC: ' + m); });
+			} else {
+				showToast('MAC: ' + m);
+			}
+			return;
+		}
+
+		var toggleBtn = e.target.closest('.btn-toggle-edit');
+		if (toggleBtn) {
+			var mac = toggleBtn.getAttribute('data-mac');
+			state.openMacs[mac] = !state.openMacs[mac];
+			renderDevices();
+			return;
+		}
+
+		var presetBtn = e.target.closest('.dev-preset');
+		if (presetBtn) {
+			var pid = presetBtn.getAttribute('data-id');
+			var dl = presetBtn.getAttribute('data-dl');
+			var ul = presetBtn.getAttribute('data-ul');
+			document.getElementById('dl-' + pid).value = dl;
+			document.getElementById('ul-' + pid).value = ul;
+			var card = presetBtn.closest('.qyan-editor');
+			card.querySelector('.dev-dl-range').value = dl;
+			card.querySelector('.dev-ul-range').value = ul;
+			return;
+		}
+
+		var quickBlock = e.target.closest('.btn-quick-block');
+		if (quickBlock) {
+			var bmac = quickBlock.getAttribute('data-mac');
+			var dev = state.devices.find(function(x) { return x.mac === bmac; });
+			if (!dev) return;
+			postForm(URL_SAVE_DEVICE, {
+				mac: dev.mac,
+				name: dev.custom_name || dev.hostname || '',
+				enabled: dev.enabled ? '1' : '0',
+				blocked: dev.blocked ? '0' : '1',
+				exempt: '0',
+				dl_mbps: dev.dl_mbps || 0,
+				ul_mbps: dev.ul_mbps || 0
+			}).then(function(res) {
+				if (res && res.ok) {
+					showToast(dev.blocked ? ('Đã mở chặn ' + dev.mac) : ('Đã chặn mạng ' + dev.mac));
+					loadStatus(true);
+				} else {
+					showToast('Thao tác thất bại', true);
+				}
+			});
+			return;
+		}
+
+		var saveBtn = e.target.closest('.btn-save-dev');
+		if (saveBtn) {
+			var smac = saveBtn.getAttribute('data-mac');
+			var sid = saveBtn.getAttribute('data-id');
+			postForm(URL_SAVE_DEVICE, {
+				mac: smac,
+				name: document.getElementById('name-' + sid).value,
+				enabled: '1',
+				blocked: '0',
+				exempt: '0',
+				dl_mbps: document.getElementById('dl-' + sid).value,
+				ul_mbps: document.getElementById('ul-' + sid).value
+			}).then(function(res) {
+				if (res && res.ok) {
+					showToast('Đã lưu giới hạn tốc độ cho ' + smac);
+					state.openMacs[smac] = false;
+					loadStatus(true);
+				} else {
+					showToast((res && res.error) || 'Không thể lưu giới hạn', true);
+				}
+			});
+			return;
+		}
+
+		var vipBtn = e.target.closest('.btn-vip-dev');
+		if (vipBtn) {
+			var vmac = vipBtn.getAttribute('data-mac');
+			var vid = vipBtn.getAttribute('data-id');
+			postForm(URL_SAVE_DEVICE, {
+				mac: vmac,
+				name: document.getElementById('name-' + vid).value,
+				enabled: '0',
+				blocked: '0',
+				exempt: '1',
+				dl_mbps: 0,
+				ul_mbps: 0
+			}).then(function(res) {
+				if (res && res.ok) {
+					showToast('Đã đặt VIP (miễn giới hạn) cho ' + vmac);
+					state.openMacs[vmac] = false;
+					loadStatus(true);
+				} else {
+					showToast('Thao tác thất bại', true);
+				}
+			});
+			return;
+		}
+
+		var delBtn = e.target.closest('.btn-del-dev');
+		if (delBtn) {
+			var dmac = delBtn.getAttribute('data-mac');
+			postForm(URL_DELETE_DEVICE, { mac: dmac }).then(function(res) {
+				if (res && res.ok) {
+					showToast('Đã xóa quy tắc riêng cho ' + dmac);
+					state.openMacs[dmac] = false;
+					loadStatus(true);
+				} else {
+					showToast('Xóa thất bại', true);
+				}
+			});
+		}
+	});
+
+	// Manual add by MAC
+	document.getElementById('btn-add-manual').addEventListener('click', function() {
+		var mac = (document.getElementById('m-mac').value || '').trim();
+		postForm(URL_SAVE_DEVICE, {
+			mac: mac,
+			name: document.getElementById('m-name').value,
+			enabled: '1',
+			blocked: '0',
+			exempt: '0',
+			dl_mbps: document.getElementById('m-dl').value,
+			ul_mbps: document.getElementById('m-ul').value
+		}).then(function(res) {
+			if (res && res.ok) {
+				document.getElementById('m-mac').value = '';
+				document.getElementById('m-name').value = '';
+				showToast('Đã thêm giới hạn cho MAC ' + res.mac);
+				loadStatus(true);
+			} else {
+				showToast((res && res.error) || 'Địa chỉ MAC không hợp lệ', true);
+			}
+		});
+	});
+
+	loadStatus(true);
+})();
+</script>
+
+<%+footer%>

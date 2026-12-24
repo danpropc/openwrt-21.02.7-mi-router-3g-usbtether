@@ -135,23 +135,9 @@ elif [ -d /www/luci-static/material ]; then
 	uci set luci.main.mediaurlbase='/luci-static/material'
 fi
 
-# Configure built-in speed limiting for all connected devices (nft-qos)
-# Dynamic mode automatically divides & limits total bandwidth across all clients in 192.168.30.0/24.
-# Easily switch to Static per-IP or per-MAC limits in LuCI -> Services -> QoS over Nftables.
-if uci -q get nft-qos.default >/dev/null 2>&1; then
-	uci set nft-qos.default.limit_enable='1'
-	uci set nft-qos.default.limit_type='dynamic'
-	uci set nft-qos.default.dynamic_cidr='192.168.30.0/24'
-	uci -q delete nft-qos.default.dynamic_cidr6
-	uci set nft-qos.default.dynamic_bw_down='100'
-	uci set nft-qos.default.dynamic_bw_up='50'
-	uci set nft-qos.default.static_unit_dl='mbytes'
-	uci set nft-qos.default.static_unit_ul='mbytes'
-	uci set nft-qos.default.static_rate_dl='5'
-	uci set nft-qos.default.static_rate_ul='3'
-	uci set nft-qos.default.limit_mac_enable='0'
-	uci -q delete nft-qos.default.limit_whitelist
-	uci add_list nft-qos.default.limit_whitelist='192.168.30.1'
+# Enable Qyan dedicated Device & Speed Limiter service on boot
+if [ -x /etc/init.d/qyan-speedlimit ]; then
+	/etc/init.d/qyan-speedlimit enable
 fi
 
 # Enable irqbalance on MT7621 dual-core 4-thread CPU if installed
@@ -163,7 +149,10 @@ uci commit system
 uci commit network
 uci commit firewall
 uci -q commit luci
-uci -q commit nft-qos
+uci -q commit qyan_speedlimit
 uci -q commit irqbalance
+
+# Ensure LuCI picks up custom menu entries immediately on first boot
+rm -rf /tmp/luci-indexcache /tmp/luci-modulecache/* 2>/dev/null || true
 
 exit 0

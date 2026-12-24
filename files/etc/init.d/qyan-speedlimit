@@ -1,0 +1,20 @@
+#!/bin/sh /etc/rc.common
+
+START=96
+STOP=10
+
+start() {
+	/usr/bin/qyan-speedlimit apply
+}
+
+stop() {
+	/usr/bin/qyan-speedlimit flush
+}
+
+restart() {
+	/usr/bin/qyan-speedlimit apply
+}
+
+reload() {
+	/usr/bin/qyan-speedlimit apply
+}

@@ -192,12 +192,19 @@ jobs:
           cp -a "${GITHUB_WORKSPACE}/files" /tmp/overlay_files
           chmod 755 /tmp/overlay_files/etc/uci-defaults/99-usbtether-setup
           chmod 755 /tmp/overlay_files/etc/hotplug.d/net/99-usbtether
+          chmod 755 /tmp/overlay_files/etc/hotplug.d/dhcp/99-qyan-speedlimit
+          chmod 755 /tmp/overlay_files/etc/init.d/qyan-speedlimit
           chmod 755 /tmp/overlay_files/usr/bin/usbtether-status
+          chmod 755 /tmp/overlay_files/usr/bin/qyan-speedlimit
           chmod 644 /tmp/overlay_files/etc/firewall.user
           chmod 644 /tmp/overlay_files/etc/sysctl.d/99-bbr-tethering.conf
           chmod 644 /tmp/overlay_files/etc/rc.local
           chmod 644 /tmp/overlay_files/etc/config/argon
           chmod 644 /tmp/overlay_files/etc/config/mwan3
+          chmod 644 /tmp/overlay_files/etc/config/qyan_speedlimit
+          chmod 644 /tmp/overlay_files/usr/lib/lua/luci/controller/qyan_speedlimit.lua
+          chmod 644 /tmp/overlay_files/usr/lib/lua/luci/view/qyan_speedlimit/index.htm
+          chmod 644 /tmp/overlay_files/usr/share/rpcd/acl.d/luci-app-qyan-speedlimit.json
 
           # If downloads.openwrt.org feeds were archived, also update router distfeeds.conf on first boot
           if [ "${{ steps.download.outputs.use_archive_feeds }}" = "true" ]; then
@@ -237,7 +244,7 @@ jobs:
           [ -s "${SYSUPGRADE_FILE}" ] || { echo "ERROR: sysupgrade.bin missing or empty!"; exit 1; }
           [ -s "${MANIFEST_FILE}" ] || { echo "ERROR: manifest missing or empty!"; exit 1; }
 
-          echo "=== Verifying all 9 mandatory packages + USB tethering + Argon + nft-qos + mwan3 in built manifest ==="
+          echo "=== Verifying all 9 mandatory packages + USB tethering + Argon + nftables + mwan3 in built manifest ==="
           for req in \
             kmod-usb-net-rndis \
             iptables-mod-ipopt \
@@ -255,8 +262,8 @@ jobs:
             luci \
             luci-theme-argon-master \
             luci-app-argon-config \
-            luci-app-nft-qos \
-            nft-qos \
+            nftables \
+            kmod-nft-core \
             mwan3 \
             luci-app-mwan3; do
             if grep -q "^${req} - " "${MANIFEST_FILE}"; then
@@ -314,24 +321,23 @@ jobs:
           - **Profile**: `{profile}` (Xiaomi Mi Router 3G v1 — 128MB NAND, 256MB RAM, USB 3.0)
           - **File Sysupgrade chính**: `{sysupgrade_name}` ({sysupgrade_size})
 
-          ### Thông tin kết nối & Giao diện mặc định
+          ### Thông tin kết nối & Tính năng nổi bật
           - **Wi-Fi tự động phát ngay sau khi flash (cả 2.4GHz & 5GHz)**:
             - Tên Wi-Fi (SSID): `Qyan`
             - Mật khẩu (WPA2-PSK): `qyan1234` (mã vùng `VN`)
           - **Trang quản trị (không trùng IP router nhà mạng)**: `http://192.168.30.1` (user `root`, mật khẩu bỏ trống)
-          - **Giao diện mod đẹp sẵn**: **Argon Theme (`v2.2.9.4`)** mặc định với hiệu ứng kính mờ (tùy chỉnh chế độ tối/sáng, màu sắc, ảnh nền tại *System → Argon Config*), kèm sẵn giao diện Material và OpenWrt-2020.
-          - **Tự động chuyển mạng ít gián đoạn nhất (`mwan3` + `luci-app-mwan3`)**:
-            - Có cả **WAN + USB**: luôn ưu tiên đi qua **cổng WAN** (metric 1).
-            - Mất mạng WAN (rút dây hoặc nhà mạng rớt mạng): tự phát hiện qua ping chủ động (`1.1.1.1`/`8.8.8.8`/`1.0.0.1`) và tự chuyển sang **USB Tethering** sau ~4–6 giây, tự xóa phiên NAT chết để thiết bị không bị treo mạng.
-            - Khi WAN có mạng lại: tự chuyển mượt về WAN cho các kết nối mới, không cắt đột ngột các phiên đang chạy dở trên USB.
-            - Chỉ cắm mỗi WAN hoặc mỗi USB: tự nhận và cấp mạng ngay lập tức. Theo dõi/đổi chế độ (Failover hoặc Cân bằng tải) tại *Network → MultiWAN Manager*.
-          - **Giới hạn tốc độ mạng cho tất cả thiết bị kết nối**: Tích hợp sẵn **QoS over Nftables (`luci-app-nft-qos`)** bật mặc định ở chế độ Dynamic cho toàn bộ dải `192.168.30.0/24` (dễ dàng đặt giới hạn tổng Mbps hoặc giới hạn riêng từng thiết bị theo IP/MAC tại *Services → QoS over Nftables*), kèm **SQM QoS** chống lag.
-          - **Truy cập LuCI/SSH trực tiếp qua cáp USB từ điện thoại**: Vùng tường lửa `usbwan` mở sẵn IPv4 cổng `80`, `443`, `22` cho điện thoại cắm qua USB (vẫn khóa hoàn toàn cổng Ethernet WAN và IPv6 public).
+          - **Mục riêng "Quản lý thiết bị → Thiết bị & Tốc độ mạng"** trên thanh menu:
+            - **Thanh kéo điều chỉnh tốc độ mạng chung ở trên cùng** cho tất cả thiết bị (bật/tắt 1 chạm, chọn chế độ *Mỗi máy tối đa X Mbps* hoặc *Tổng băng thông chung cả mạng*, thanh kéo Tải xuống & Tải lên kèm nút chọn nhanh).
+            - **Xem toàn bộ thiết bị đang kết nối** (trạng thái Online/Offline, băng tần Wi-Fi 5GHz/2.4GHz + cường độ sóng dBm hoặc LAN, IP và **địa chỉ MAC** nổi bật).
+            - **Giới hạn tốc độ riêng cho từng thiết bị theo địa chỉ MAC** (tự bám theo MAC kể cả khi đổi IP qua DHCP hotplug), đặt tên gợi nhớ, chọn **VIP miễn giới hạn chung**, hoặc **Chặn/Mở chặn mạng** 1 chạm.
+          - **Giao diện mod đẹp sẵn**: **Argon Theme (`v2.2.9.4`)** mặc định với hiệu ứng kính mờ (tùy chỉnh tại *System → Argon Config*), kèm Material & OpenWrt-2020.
+          - **Tự động chuyển mạng mượt (`mwan3` + `luci-app-mwan3`)**: Ưu tiên cổng **WAN**, tự chuyển sang **USB Tethering** sau ~4–6s khi WAN mất mạng (xóa NAT chết để không bị treo), tự chuyển lại WAN khi có mạng mà không cắt ngang phiên đang chạy trên USB.
+          - **Truy cập LuCI/SSH trực tiếp qua cáp USB từ điện thoại**: Vùng tường lửa `usbwan` mở sẵn IPv4 cổng `80`, `443`, `22` cho điện thoại cắm USB (vẫn khóa cổng Ethernet WAN và IPv6 public).
 
           ### Gói đã kiểm chứng có mặt trong firmware (`.manifest`)
           - **9 gói từ ảnh yêu cầu**: `kmod-usb-net-rndis`, `iptables-mod-ipopt`, `iptables`, `kmod-ipt-core`, `kmod-ipt-ipopt`, `kmod-ipt-nat`, `kmod-ipt-offload`, `kmod-nf-ipt`, `kmod-nf-nat`
           - **Android / OPPO Find X6 Pro (ColorOS 15) USB Tethering**: `kmod-usb-core`, `kmod-usb2`, `kmod-usb3`, `kmod-usb-net`, `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ncm`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-subset`, `usbutils`
-          - **Multi-WAN, Giao diện, QoS & Tối ưu**: `mwan3`, `luci-app-mwan3`, Argon Theme + Argon Config, Material, LuCI Tiếng Việt, `luci-app-nft-qos` (`nft-qos`), `luci-app-sqm`, Watchcat, nlbwmon, TCP BBR, irqbalance, cấu hình sẵn `usbwan`/`usbwan6` + hotplug tự nhận/ngắt USB + TTL=65/HL=65.
+          - **Quản lý thiết bị, Multi-WAN, Giao diện & Tối ưu**: Trang LuCI riêng `Quản lý thiết bị` (`nftables` + `qyan-speedlimit`), `mwan3`, `luci-app-mwan3`, Argon Theme + Argon Config, Material, LuCI Tiếng Việt, `luci-app-sqm`, Watchcat, nlbwmon, TCP BBR, irqbalance, hotplug USB + TTL=65/HL=65.
 
           *(Optional packages skipped if absent in 21.02.7 feed: `{skipped_list}`)*
 

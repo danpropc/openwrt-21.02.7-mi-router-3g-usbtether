@@ -20,12 +20,14 @@ kmod-usb-net-cdc-ether
 kmod-usb-net-cdc-subset
 usbutils
 
-# LuCI Web UI, Argon theme dependencies, speed limiter, and Multi-WAN automatic failover
+# LuCI Web UI, Argon theme dependencies, nftables (for Qyan Device & Speed Manager), and Multi-WAN failover
 luci
 luci-compat
 luci-lib-ipkg
-luci-app-nft-qos
-nft-qos
+nftables
+kmod-nft-core
+kmod-nft-netdev
+kmod-nft-bridge
 mwan3
 luci-app-mwan3
 
@@ -41,7 +43,6 @@ luci-theme-openwrt-2020
 luci-i18n-base-vi
 luci-i18n-firewall-vi
 luci-i18n-opkg-vi
-luci-i18n-nft-qos-vi
 luci-i18n-mwan3-vi
 luci-app-sqm
 sqm-scripts

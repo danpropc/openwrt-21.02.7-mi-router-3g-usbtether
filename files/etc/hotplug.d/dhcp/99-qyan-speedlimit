@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# Re-apply MAC -> IP speed limit rules immediately whenever a device gets or renews a DHCP lease.
+case "$ACTION" in
+	add|old|update)
+		[ -x /usr/bin/qyan-speedlimit ] && /usr/bin/qyan-speedlimit apply >/dev/null 2>&1 &
+		;;
+esac

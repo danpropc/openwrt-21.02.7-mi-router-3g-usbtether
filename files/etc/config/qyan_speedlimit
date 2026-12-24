@@ -1,0 +1,5 @@
+config global 'global'
+	option enabled '0'
+	option mode 'per_device'
+	option dl_mbps '50'
+	option ul_mbps '25'

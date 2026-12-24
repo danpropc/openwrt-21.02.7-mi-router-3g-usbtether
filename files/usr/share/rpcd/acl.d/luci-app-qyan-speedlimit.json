@@ -1,0 +1,11 @@
+{
+	"luci-app-qyan-speedlimit": {
+		"description": "Grant UCI access for Qyan Device & Speed Limiter",
+		"read": {
+			"uci": [ "qyan_speedlimit", "network" ]
+		},
+		"write": {
+			"uci": [ "qyan_speedlimit" ]
+		}
+	}
+}

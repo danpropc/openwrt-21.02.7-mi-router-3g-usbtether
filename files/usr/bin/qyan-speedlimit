@@ -1,0 +1,275 @@
+#!/bin/sh
+# qyan-speedlimit: MAC-based per-device & global speed limiter for OpenWrt 21.02.7 (nftables)
+# Works seamlessly alongside iptables/fw3, mwan3 failover, and TTL=65 mangle rules.
+
+. /lib/functions.sh
+
+NFT_FILE="/tmp/qyan_qos.nft"
+TABLE_NAME="qyan_qos"
+LAN_IF="br-lan"
+LAN_IP="$(uci -q get network.lan.ipaddr)"
+[ -z "$LAN_IP" ] && LAN_IP="192.168.30.1"
+LAN_PREFIX="${LAN_IP%.*}"
+LAN_SUBNET="${LAN_PREFIX}.0/24"
+
+mbps_to_kbytes() {
+	awk -v m="$1" 'BEGIN {
+		if (m + 0 <= 0) { print 0; exit }
+		v = int(m * 125 + 0.5)
+		if (v < 1) v = 1
+		print v
+	}'
+}
+
+calc_burst() {
+	awk -v kb="$1" 'BEGIN {
+		b = int(kb / 4)
+		if (b < 16) b = 16
+		if (b > 512) b = 512
+		print b
+	}'
+}
+
+# Build MAC -> IPv4 lookup map from DHCP leases, neighbor table, and ARP cache
+build_mac_ip_map() {
+	MAP_FILE="/tmp/qyan_mac_ip.map"
+	: > "$MAP_FILE"
+
+	if [ -r /tmp/dhcp.leases ]; then
+		awk '{ print tolower($2) " " $3 }' /tmp/dhcp.leases >> "$MAP_FILE"
+	fi
+
+	ip -4 neigh show dev "$LAN_IF" 2>/dev/null | awk '
+		$1 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ {
+			for (i = 1; i <= NF; i++) {
+				if ($i == "lladdr" && (i + 1) <= NF) {
+					print tolower($(i + 1)) " " $1
+				}
+			}
+		}
+	' >> "$MAP_FILE"
+
+	if [ -r /proc/net/arp ]; then
+		awk -v dev="$LAN_IF" 'NR > 1 && $6 == dev && $4 != "00:00:00:00:00:00" {
+			print tolower($4) " " $1
+		}' /proc/net/arp >> "$MAP_FILE"
+	fi
+
+	sort -u "$MAP_FILE" -o "$MAP_FILE"
+}
+
+get_ips_for_mac() {
+	local mac_lc="$1"
+	awk -v m="$mac_lc" -v gw="$LAN_IP" '$1 == m && $2 != gw { print $2 }' /tmp/qyan_mac_ip.map 2>/dev/null
+}
+
+flush_rules() {
+	nft delete table inet "$TABLE_NAME" 2>/dev/null || true
+	rm -f "$NFT_FILE"
+}
+
+apply_rules() {
+	if ! command -v nft >/dev/null 2>&1; then
+		logger -t qyan-speedlimit "nft binary not found"
+		return 1
+	fi
+
+	config_load qyan_speedlimit
+	local g_enabled g_mode g_dl g_ul
+	config_get_bool g_enabled global enabled 0
+	config_get g_mode global mode "per_device"
+	config_get g_dl global dl_mbps "50"
+	config_get g_ul global ul_mbps "25"
+
+	build_mac_ip_map
+
+	DL_RULES="/tmp/qyan_dl.rules"
+	UL_RULES="/tmp/qyan_ul.rules"
+	CUSTOM_IPS="/tmp/qyan_custom_ips.txt"
+	: > "$DL_RULES"
+	: > "$UL_RULES"
+	: > "$CUSTOM_IPS"
+
+	HAS_ANY_RULE=0
+
+	handle_device() {
+		local sec="$1"
+		local mac enabled blocked exempt dl_mbps ul_mbps
+		config_get mac "$sec" mac ""
+		config_get_bool enabled "$sec" enabled 0
+		config_get_bool blocked "$sec" blocked 0
+		config_get_bool exempt "$sec" exempt 0
+		config_get dl_mbps "$sec" dl_mbps "0"
+		config_get ul_mbps "$sec" ul_mbps "0"
+
+		[ -z "$mac" ] && return
+		local mac_lc
+		mac_lc="$(echo "$mac" | tr 'A-Z' 'a-z')"
+
+		# Validate MAC strictly
+		echo "$mac_lc" | grep -Eq '^[0-9a-f]{2}(:[0-9a-f]{2}){5}$' || return
+
+		local ips
+		ips="$(get_ips_for_mac "$mac_lc")"
+
+		# 1. Blocked device: drop all forwarded internet traffic for this MAC
+		if [ "$blocked" -eq 1 ]; then
+			HAS_ANY_RULE=1
+			printf '\t\tiifname "%s" ether saddr %s drop\n' "$LAN_IF" "$mac_lc" >> "$UL_RULES"
+			for ip in $ips; do
+				printf '\t\toifname "%s" ip daddr %s drop\n' "$LAN_IF" "$ip" >> "$DL_RULES"
+				printf '\t\tiifname "%s" ip saddr %s drop\n' "$LAN_IF" "$ip" >> "$UL_RULES"
+				echo "$ip" >> "$CUSTOM_IPS"
+			done
+			return
+		fi
+
+		# 2. Exempt (VIP) device: bypass global limit completely
+		if [ "$exempt" -eq 1 ]; then
+			HAS_ANY_RULE=1
+			printf '\t\tiifname "%s" ether saddr %s accept\n' "$LAN_IF" "$mac_lc" >> "$UL_RULES"
+			for ip in $ips; do
+				printf '\t\toifname "%s" ip daddr %s accept\n' "$LAN_IF" "$ip" >> "$DL_RULES"
+				printf '\t\tiifname "%s" ip saddr %s accept\n' "$LAN_IF" "$ip" >> "$UL_RULES"
+				echo "$ip" >> "$CUSTOM_IPS"
+			done
+			return
+		fi
+
+		# 3. Custom per-MAC Download / Upload speed limit
+		if [ "$enabled" -eq 1 ]; then
+			local dl_kb ul_kb dl_burst ul_burst
+			dl_kb="$(mbps_to_kbytes "$dl_mbps")"
+			ul_kb="$(mbps_to_kbytes "$ul_mbps")"
+
+			if [ "$dl_kb" -gt 0 ] || [ "$ul_kb" -gt 0 ]; then
+				HAS_ANY_RULE=1
+				if [ "$ul_kb" -gt 0 ]; then
+					ul_burst="$(calc_burst "$ul_kb")"
+					printf '\t\tiifname "%s" ether saddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+						"$LAN_IF" "$mac_lc" "$ul_kb" "$ul_burst" >> "$UL_RULES"
+				fi
+				# Accept after custom upload rule so global upload rule does not override it
+				printf '\t\tiifname "%s" ether saddr %s accept\n' "$LAN_IF" "$mac_lc" >> "$UL_RULES"
+
+				for ip in $ips; do
+					if [ "$dl_kb" -gt 0 ]; then
+						dl_burst="$(calc_burst "$dl_kb")"
+						printf '\t\toifname "%s" ip daddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+							"$LAN_IF" "$ip" "$dl_kb" "$dl_burst" >> "$DL_RULES"
+					fi
+					# Accept after custom download rule so global download rule does not override it
+					printf '\t\toifname "%s" ip daddr %s accept\n' "$LAN_IF" "$ip" >> "$DL_RULES"
+					echo "$ip" >> "$CUSTOM_IPS"
+				done
+			fi
+		fi
+	}
+
+	config_foreach handle_device device
+
+	# 4. Global speed limit bar for all remaining connected devices
+	if [ "$g_enabled" -eq 1 ]; then
+		local g_dl_kb g_ul_kb g_dl_burst g_ul_burst
+		g_dl_kb="$(mbps_to_kbytes "$g_dl")"
+		g_ul_kb="$(mbps_to_kbytes "$g_ul")"
+
+		if [ "$g_dl_kb" -gt 0 ] || [ "$g_ul_kb" -gt 0 ]; then
+			HAS_ANY_RULE=1
+			g_dl_burst="$(calc_burst "$g_dl_kb")"
+			g_ul_burst="$(calc_burst "$g_ul_kb")"
+
+			if [ "$g_mode" = "shared" ]; then
+				# Shared pool across all connected devices
+				if [ "$g_dl_kb" -gt 0 ]; then
+					printf '\t\toifname "%s" ip daddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+						"$LAN_IF" "$LAN_SUBNET" "$g_dl_kb" "$g_dl_burst" >> "$DL_RULES"
+				fi
+				if [ "$g_ul_kb" -gt 0 ]; then
+					printf '\t\tiifname "%s" ip saddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+						"$LAN_IF" "$LAN_SUBNET" "$g_ul_kb" "$g_ul_burst" >> "$UL_RULES"
+				fi
+			else
+				# Per-device cap: each connected device independently gets up to g_dl / g_ul Mbps
+				local all_ips
+				all_ips="$(awk -v gw="$LAN_IP" '$2 != gw { print $2 }' /tmp/qyan_mac_ip.map 2>/dev/null | sort -u)"
+				for ip in $all_ips; do
+					grep -qx "$ip" "$CUSTOM_IPS" 2>/dev/null && continue
+					if [ "$g_dl_kb" -gt 0 ]; then
+						printf '\t\toifname "%s" ip daddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+							"$LAN_IF" "$ip" "$g_dl_kb" "$g_dl_burst" >> "$DL_RULES"
+						printf '\t\toifname "%s" ip daddr %s accept\n' "$LAN_IF" "$ip" >> "$DL_RULES"
+					fi
+					if [ "$g_ul_kb" -gt 0 ]; then
+						printf '\t\tiifname "%s" ip saddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+							"$LAN_IF" "$ip" "$g_ul_kb" "$g_ul_burst" >> "$UL_RULES"
+						printf '\t\tiifname "%s" ip saddr %s accept\n' "$LAN_IF" "$ip" >> "$UL_RULES"
+					fi
+				done
+				# Fallback cap for any newly connected static-IP host not yet in ARP/DHCP table
+				if [ "$g_dl_kb" -gt 0 ]; then
+					printf '\t\toifname "%s" ip daddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+						"$LAN_IF" "$LAN_SUBNET" "$g_dl_kb" "$g_dl_burst" >> "$DL_RULES"
+				fi
+				if [ "$g_ul_kb" -gt 0 ]; then
+					printf '\t\tiifname "%s" ip saddr %s limit rate over %s kbytes/second burst %s kbytes drop\n' \
+						"$LAN_IF" "$LAN_SUBNET" "$g_ul_kb" "$g_ul_burst" >> "$UL_RULES"
+				fi
+			fi
+		fi
+	fi
+
+	# Always flush existing table cleanly before loading new rules
+	nft delete table inet "$TABLE_NAME" 2>/dev/null || true
+
+	if [ "$HAS_ANY_RULE" -eq 0 ]; then
+		rm -f "$NFT_FILE" "$DL_RULES" "$UL_RULES" "$CUSTOM_IPS"
+		logger -t qyan-speedlimit "No active speed limits or blocks; nftables table cleared."
+		return 0
+	fi
+
+	{
+		printf 'table inet %s {\n' "$TABLE_NAME"
+		printf '\tchain download {\n'
+		printf '\t\ttype filter hook postrouting priority 0; policy accept;\n'
+		printf '\t\tip saddr %s accept\n' "$LAN_IP"
+		printf '\t\tip daddr %s accept\n' "$LAN_IP"
+		printf '\t\tip saddr %s ip daddr %s accept\n' "$LAN_SUBNET" "$LAN_SUBNET"
+		cat "$DL_RULES"
+		printf '\t}\n'
+		printf '\tchain upload {\n'
+		printf '\t\ttype filter hook prerouting priority 0; policy accept;\n'
+		printf '\t\tip saddr %s accept\n' "$LAN_IP"
+		printf '\t\tip daddr %s accept\n' "$LAN_IP"
+		printf '\t\tip saddr %s ip daddr %s accept\n' "$LAN_SUBNET" "$LAN_SUBNET"
+		cat "$UL_RULES"
+		printf '\t}\n'
+		printf '}\n'
+	} > "$NFT_FILE"
+
+	rm -f "$DL_RULES" "$UL_RULES" "$CUSTOM_IPS"
+
+	if nft -f "$NFT_FILE"; then
+		logger -t qyan-speedlimit "Applied nftables speed limit rules successfully."
+		return 0
+	else
+		logger -t qyan-speedlimit "ERROR: failed to load $NFT_FILE"
+		return 1
+	fi
+}
+
+case "$1" in
+	apply|start|restart|reload)
+		apply_rules
+		;;
+	stop|flush)
+		flush_rules
+		;;
+	status)
+		nft list table inet "$TABLE_NAME" 2>/dev/null || echo "qyan_qos inactive"
+		;;
+	*)
+		echo "Usage: $0 {apply|start|restart|reload|stop|flush|status}"
+		exit 1
+		;;
+esac

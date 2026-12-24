@@ -16,7 +16,7 @@ Firmware OpenWrt **21.02.7** (`ramips/mt7621`) build tự động qua GitHub Act
 | **Tài khoản đăng nhập** | `root` (mật khẩu bỏ trống lần đầu) |
 | **Giao diện mặc định** | **Argon Theme (`v2.2.9.4`)** + *Argon Config* (kèm Material & OpenWrt-2020) |
 | **Tự động chuyển mạng** | **Multi-WAN Failover (`mwan3`)**: ưu tiên **WAN** → tự chuyển sang **USB** sau ~4–6s khi mất mạng |
-| **Giới hạn tốc độ mạng** | **QoS over Nftables (`luci-app-nft-qos`)** bật sẵn cho toàn bộ thiết bị trong `192.168.30.0/24` |
+| **Quản lý thiết bị & Tốc độ** | Mục riêng **Quản lý thiết bị → Thiết bị & Tốc độ mạng** (thanh kéo tốc độ chung + giới hạn từng máy theo MAC) |
 
 ## Các gói & tính năng tích hợp sẵn
 
@@ -37,19 +37,18 @@ Android 13–15 / ColorOS 15 ưu tiên **CDC-NCM** (nhanh hơn, ít tốn CPU h�
 - `kmod-usb-net`, `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ncm`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-subset`, `kmod-usb-net-huawei-cdc-ncm`
 - `usbutils` (`lsusb`)
 
-### 3. Tự động chuyển mạng (WAN ưu tiên + USB dự phòng mượt nhất), Giao diện & QoS
+### 3. Mục riêng Quản lý thiết bị & Tốc độ, Tự động chuyển mạng, Giao diện đẹp
+- **Mục riêng `Quản lý thiết bị → Thiết bị & Tốc độ mạng`** trên thanh menu LuCI (`http://192.168.30.1`):
+  - **Thanh kéo điều chỉnh tốc độ mạng chung ở trên cùng** cho tất cả thiết bị (bật/tắt nhanh, chọn *Mỗi thiết bị tối đa X Mbps* hoặc *Tổng băng thông chung cả mạng*, thanh kéo Download & Upload kèm nút chọn nhanh `5M`/`10M`/`20M`/`50M`/`100M`).
+  - **Danh sách thiết bị trực quan theo địa chỉ MAC**: hiển thị trạng thái Online/Offline, băng tần Wi-Fi 5GHz/2.4GHz + tín hiệu dBm hoặc LAN, IP và địa chỉ MAC (bấm để sao chép).
+  - **Giới hạn tốc độ riêng từng máy theo MAC**: tự bám theo MAC kể cả khi đổi IP (đồng bộ tức thì qua DHCP hotplug), đặt tên gợi nhớ, đặt **VIP miễn giới hạn chung**, hoặc **Chặn/Mở chặn mạng** 1 chạm, cộng thêm ô thêm thủ công theo MAC.
 - **Tự động chuyển mạng siêu nhanh ít gián đoạn (`mwan3` + `luci-app-mwan3`)**:
   - **Có cả WAN + USB**: luôn ưu tiên chạy qua **cổng WAN** (metric 1).
   - **Rớt mạng WAN (rút dây hoặc mất mạng nhà mạng)**: kiểm tra ping chủ động mỗi 3s (`1.1.1.1`, `8.8.8.8`, `1.0.0.1`), phát hiện đứt sau 2 nhịp (~4–6 giây), lập tức xóa các phiên NAT chết của WAN và chuyển mượt sang **USB Tethering**.
   - **WAN hồi lại**: tự ưu tiên lại WAN cho các kết nối mới mà **không cắt đột ngột** các phiên đang chạy dở trên USB.
   - **Chỉ cắm mỗi WAN hoặc mỗi USB**: tự nhận và cấp mạng bình thường; khi rút cáp USB, hotplug tự ngắt `usbwan` trong `<1` giây để trả về WAN ngay.
   - Theo dõi trực tiếp hoặc đổi chế độ (*WAN ưu tiên*, *USB ưu tiên*, *Cân bằng tải*) tại **Network → MultiWAN Manager** và **Status → MultiWAN Manager**.
-- **Giao diện Argon Theme hiện đại** (`luci-theme-argon-master` + `luci-app-argon-config`): hiệu ứng kính mờ, hỗ trợ Dark/Light mode, đổi màu chủ đạo và hình nền ngay trong *System → Argon Config*; kèm thêm `luci-theme-material`, `luci-theme-openwrt-2020` và gói **Tiếng Việt** (`luci-i18n-base-vi`, `luci-i18n-firewall-vi`, `luci-i18n-opkg-vi`, `luci-i18n-nft-qos-vi`, `luci-i18n-mwan3-vi`).
-- **Giới hạn tốc độ mạng cho tất cả các thiết bị kết nối** (`luci-app-nft-qos` / `nft-qos`):
-  - Bật sẵn chế độ **Dynamic QoS** tự động chia đều và giới hạn băng thông cho **toàn bộ thiết bị kết nối** trong mạng `192.168.30.0/24` (mặc định tổng 100 Mbps tải xuống / 50 Mbps tải lên).
-  - Vào **Services → QoS over Nftables** trên `http://192.168.30.1` để:
-    - Chỉnh lại tổng băng thông chia sẻ cho tất cả thiết bị (chế độ *Dynamic*), **hoặc**
-    - Chuyển sang chế độ *Static* để đặt tốc độ tối đa riêng cho từng thiết bị theo **IP** hoặc **địa chỉ MAC**.
+- **Giao diện Argon Theme hiện đại** (`luci-theme-argon-master` + `luci-app-argon-config`): hiệu ứng kính mờ, hỗ trợ Dark/Light mode, đổi màu chủ đạo và hình nền ngay trong *System → Argon Config*; kèm thêm `luci-theme-material`, `luci-theme-openwrt-2020` và gói **Tiếng Việt** (`luci-i18n-base-vi`, `luci-i18n-firewall-vi`, `luci-i18n-opkg-vi`, `luci-i18n-mwan3-vi`).
 - **Truy cập LuCI / SSH trực tiếp từ điện thoại qua cáp USB**: Vùng tường lửa `usbwan` riêng cho phép điện thoại cắm USB truy cập IPv4 cổng `80`/`443`/`22` tới router (trong khi cổng Ethernet WAN vật lý và IPv6 public vẫn khóa chặt).
 - **Tự động cắm là chạy + TTL=65**: Cấu hình sẵn `usbwan`/`usbwan6`, script hotplug `/etc/hotplug.d/net/99-usbtether` tự `ifup` khi cắm lại cáp, luật `TTL=65 / HL=65` trong `/etc/firewall.user`.
 - **Tối ưu 4G/5G**: **TCP BBR + fq_codel**, **SQM QoS (Cake)**, **irqbalance**, **Watchcat**, **nlbwmon** (theo dõi lưu lượng từng thiết bị), công cụ kiểm tra nhanh `usbtether-status`.
