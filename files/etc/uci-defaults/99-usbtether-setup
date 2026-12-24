@@ -12,12 +12,19 @@ uci set system.@system[0].timezone='ICT-7'
 uci set network.lan.ipaddr='192.168.30.1'
 uci set network.lan.netmask='255.255.255.0'
 
+# Explicit unique metrics required by mwan3:
+# Ethernet WAN = metric 10 (Primary), USB Tethering = metric 20 (Backup)
+uci set network.wan.metric='10'
+if uci -q get network.wan6 >/dev/null 2>&1; then
+	uci set network.wan6.metric='10'
+fi
+
 # USB Tethering IPv4 WAN interface (RNDIS / CDC-NCM / CDC-ECM)
 uci -q delete network.usbwan
 uci set network.usbwan='interface'
 uci set network.usbwan.proto='dhcp'
 uci set network.usbwan.device='usb0'
-uci set network.usbwan.metric='10'
+uci set network.usbwan.metric='20'
 uci set network.usbwan.peerdns='1'
 
 # USB Tethering IPv6 WAN interface
@@ -27,7 +34,7 @@ uci set network.usbwan6.proto='dhcpv6'
 uci set network.usbwan6.device='@usbwan'
 uci set network.usbwan6.reqaddress='try'
 uci set network.usbwan6.reqprefix='auto'
-uci set network.usbwan6.metric='10'
+uci set network.usbwan6.metric='20'
 
 # Remove usbwan/usbwan6 from default 'wan' zone if present
 idx=0

@@ -20,3 +20,11 @@ ip addr show "${USB_IFACE:-usb0}" 2>/dev/null || echo "Interface ${USB_IFACE:-us
 echo ""
 echo "=== Active Mangle TTL Rules ==="
 iptables -t mangle -L POSTROUTING -v -n | grep -E 'TTL|usb' || true
+
+echo ""
+echo "=== Multi-WAN Failover Status (mwan3) ==="
+if command -v mwan3 >/dev/null 2>&1; then
+	mwan3 interfaces
+else
+	echo "mwan3 not installed"
+fi

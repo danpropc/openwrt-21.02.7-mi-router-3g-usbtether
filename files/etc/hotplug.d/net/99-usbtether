@@ -31,7 +31,9 @@ case "$ACTION" in
 	remove)
 		cur_dev="$(uci -q get network.usbwan.device)"
 		if [ "$INTERFACE" = "$cur_dev" ] || [ "${INTERFACE#usb}" != "$INTERFACE" ]; then
-			logger -t usbtether "USB tethering interface removed: $INTERFACE"
+			logger -t usbtether "USB tethering interface removed: $INTERFACE — tearing down usbwan for fast failover"
+			ifdown usbwan6 2>/dev/null || true
+			ifdown usbwan 2>/dev/null || true
 		fi
 		;;
 esac
