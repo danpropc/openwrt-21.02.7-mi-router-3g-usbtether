@@ -82,6 +82,15 @@ jobs:
           mkdir -p /tmp/ib
           tar -xf "/tmp/${IB_NAME}" -C /tmp/ib --strip-components=1
 
+          # Download OpenWrt 21.02-compatible Argon Theme & Argon Config IPKs into ImageBuilder local packages/
+          echo "Downloading Argon Theme (v2.2.9.4 for OpenWrt 21.02) and Argon Config (v0.9)..."
+          curl -fL --retry 3 --retry-delay 5 \
+            "https://github.com/jerrykuku/luci-theme-argon/releases/download/v2.2.9.4/luci-theme-argon-master_2.2.9.4_all.ipk" \
+            -o "/tmp/ib/packages/luci-theme-argon-master_2.2.9.4_all.ipk"
+          curl -fL --retry 3 --retry-delay 5 \
+            "https://github.com/jerrykuku/luci-app-argon-config/releases/download/v0.9/luci-app-argon-config_0.9_all.ipk" \
+            -o "/tmp/ib/packages/luci-app-argon-config_0.9_all.ipk"
+
           # Point repositories.conf to working mirror if downloads.openwrt.org no longer hosts 21.02.7 feeds
           if ! curl -fsIL "${PRIMARY_BASE}/targets/${TARGET}/${SUBTARGET}/packages/Packages.gz" >/dev/null 2>&1; then
             echo "Switching ImageBuilder repositories.conf to archive.openwrt.org"
@@ -162,6 +171,9 @@ jobs:
             fi
           done
 
+          # Include bundled local Argon Theme + Argon Config IPKs
+          FINAL_PKGS+=("luci-theme-argon-master" "luci-app-argon-config")
+
           EXTRA_INPUT="${{ github.event.inputs.extra_packages }}"
           if [ -n "$EXTRA_INPUT" ]; then
             for pkg in $EXTRA_INPUT; do
@@ -184,6 +196,7 @@ jobs:
           chmod 644 /tmp/overlay_files/etc/firewall.user
           chmod 644 /tmp/overlay_files/etc/sysctl.d/99-bbr-tethering.conf
           chmod 644 /tmp/overlay_files/etc/rc.local
+          chmod 644 /tmp/overlay_files/etc/config/argon
 
           # If downloads.openwrt.org feeds were archived, also update router distfeeds.conf on first boot
           if [ "${{ steps.download.outputs.use_archive_feeds }}" = "true" ]; then
@@ -223,7 +236,7 @@ jobs:
           [ -s "${SYSUPGRADE_FILE}" ] || { echo "ERROR: sysupgrade.bin missing or empty!"; exit 1; }
           [ -s "${MANIFEST_FILE}" ] || { echo "ERROR: manifest missing or empty!"; exit 1; }
 
-          echo "=== Verifying all 9 mandatory packages + core USB tethering drivers in built manifest ==="
+          echo "=== Verifying all 9 mandatory packages + USB tethering + Argon + nft-qos in built manifest ==="
           for req in \
             kmod-usb-net-rndis \
             iptables-mod-ipopt \
@@ -238,7 +251,11 @@ jobs:
             kmod-usb-net-cdc-ether \
             kmod-usb3 \
             usbutils \
-            luci; do
+            luci \
+            luci-theme-argon-master \
+            luci-app-argon-config \
+            luci-app-nft-qos \
+            nft-qos; do
             if grep -q "^${req} - " "${MANIFEST_FILE}"; then
               echo "  [OK] $(grep "^${req} - " "${MANIFEST_FILE}")"
             else
@@ -288,23 +305,25 @@ jobs:
           skipped_list = os.environ["SKIPPED_LIST"]
           sha256_text = pathlib.Path(os.environ["GITHUB_WORKSPACE"], "dist", "sha256sums.txt").read_text().strip()
 
-          notes = f"""## OpenWrt {openwrt_version} — Xiaomi Mi Router 3G (Android / ColorOS 15 USB Tethering)
+          notes = f"""## OpenWrt {openwrt_version} — Xiaomi Mi Router 3G (Qyan USB Tethering Edition)
 
           - **Target / Subtarget**: `{target}/{subtarget}`
           - **Profile**: `{profile}` (Xiaomi Mi Router 3G v1 — 128MB NAND, 256MB RAM, USB 3.0)
           - **File Sysupgrade chính**: `{sysupgrade_name}` ({sysupgrade_size})
 
-          ### Wi-Fi tự bật sẵn & Truy cập LuCI không cần dây LAN
-          - **Wi-Fi mặc định tự phát ngay sau khi flash**:
-            - 5GHz: `MiRouter3G-5G` | 2.4GHz: `MiRouter3G-2.4G`
-            - Mật khẩu mặc định (WPA2-PSK): `12345678` (mã vùng `VN`)
-            - Trang quản trị: `http://192.168.1.1` (user `root`, mật khẩu bỏ trống)
+          ### Thông tin kết nối & Giao diện mặc định
+          - **Wi-Fi tự động phát ngay sau khi flash (cả 2.4GHz & 5GHz)**:
+            - Tên Wi-Fi (SSID): `Qyan`
+            - Mật khẩu (WPA2-PSK): `qyan1234` (mã vùng `VN`)
+          - **Trang quản trị (không trùng IP router nhà mạng)**: `http://192.168.30.1` (user `root`, mật khẩu bỏ trống)
+          - **Giao diện mod đẹp sẵn**: **Argon Theme (`v2.2.9.4`)** mặc định với hiệu ứng kính mờ (tùy chỉnh chế độ tối/sáng, màu sắc, ảnh nền tại *System → Argon Config*), kèm sẵn giao diện Material và OpenWrt-2020.
+          - **Giới hạn tốc độ mạng cho tất cả thiết bị kết nối**: Tích hợp sẵn **QoS over Nftables (`luci-app-nft-qos`)** bật mặc định ở chế độ Dynamic cho toàn bộ dải `192.168.30.0/24` (dễ dàng đặt giới hạn tổng Mbps hoặc giới hạn riêng từng thiết bị theo IP/MAC tại *Services → QoS over Nftables*), kèm **SQM QoS** chống lag.
           - **Truy cập LuCI/SSH trực tiếp qua cáp USB từ điện thoại**: Vùng tường lửa `usbwan` mở sẵn IPv4 cổng `80`, `443`, `22` cho điện thoại cắm qua USB (vẫn khóa hoàn toàn cổng Ethernet WAN và IPv6 public).
 
           ### Gói đã kiểm chứng có mặt trong firmware (`.manifest`)
           - **9 gói từ ảnh yêu cầu**: `kmod-usb-net-rndis`, `iptables-mod-ipopt`, `iptables`, `kmod-ipt-core`, `kmod-ipt-ipopt`, `kmod-ipt-nat`, `kmod-ipt-offload`, `kmod-nf-ipt`, `kmod-nf-nat`
           - **Android / OPPO Find X6 Pro (ColorOS 15) USB Tethering**: `kmod-usb-core`, `kmod-usb2`, `kmod-usb3`, `kmod-usb-net`, `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ncm`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-subset`, `usbutils`
-          - **Giao diện & Tối ưu**: LuCI (HTTP/HTTPS + Tiếng Việt), cấu hình sẵn `usbwan`/`usbwan6` + hotplug tự nhận USB, luật TTL=65/HL=65 trên `usb0`, SQM QoS, Watchcat, nlbwmon, TCP BBR, irqbalance.
+          - **Giao diện, QoS & Tối ưu**: Argon Theme + Argon Config, Material, LuCI Tiếng Việt, `luci-app-nft-qos` (`nft-qos`), `luci-app-sqm`, Watchcat, nlbwmon, TCP BBR, irqbalance, cấu hình sẵn `usbwan`/`usbwan6` + hotplug tự nhận USB + TTL=65/HL=65.
 
           *(Optional packages skipped if absent in 21.02.7 feed: `{skipped_list}`)*
 
@@ -318,5 +337,5 @@ jobs:
           PY
 
           gh release create "${TAG}" "${GITHUB_WORKSPACE}/dist/"* \
-            --title "OpenWrt ${OPENWRT_VERSION} Xiaomi Mi Router 3G — USB Tethering (${TAG})" \
+            --title "OpenWrt ${OPENWRT_VERSION} Xiaomi Mi Router 3G — Qyan USB Tethering (${TAG})" \
             --notes-file /tmp/release_notes.md

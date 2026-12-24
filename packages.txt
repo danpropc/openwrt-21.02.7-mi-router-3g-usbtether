@@ -19,7 +19,13 @@ kmod-usb-net-cdc-ncm
 kmod-usb-net-cdc-ether
 kmod-usb-net-cdc-subset
 usbutils
+
+# LuCI Web UI, Argon theme dependencies, and built-in per-device / all-device speed limiter
 luci
+luci-compat
+luci-lib-ipkg
+luci-app-nft-qos
+nft-qos
 
 # Optional enhancements (automatically verified against OpenWrt 21.02.7 feeds before build)
 # [OPTIONAL]
@@ -28,9 +34,12 @@ luci-ssl
 luci-app-firewall
 luci-app-opkg
 luci-proto-ipv6
+luci-theme-material
+luci-theme-openwrt-2020
 luci-i18n-base-vi
 luci-i18n-firewall-vi
 luci-i18n-opkg-vi
+luci-i18n-nft-qos-vi
 luci-app-sqm
 sqm-scripts
 luci-app-nlbwmon

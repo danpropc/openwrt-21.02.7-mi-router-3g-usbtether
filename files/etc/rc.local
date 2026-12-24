@@ -16,15 +16,9 @@ if [ ! -f /etc/usbtether-wifi-configured ]; then
 	if [ -s /etc/config/wireless ]; then
 		changed=0
 		for radio in $(uci show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p'); do
-			band="$(uci -q get "wireless.${radio}.band")"
-			hwmode="$(uci -q get "wireless.${radio}.hwmode")"
-			if [ "$band" = "5g" ] || [ "$hwmode" = "11a" ]; then
-				default_ssid="MiRouter3G-5G"
-			else
-				default_ssid="MiRouter3G-2.4G"
-			fi
+			default_ssid="Qyan"
 
-			# Only auto-enable/configure if radio is still disabled or has stock 'OpenWrt' SSID
+			# Auto-enable/configure if radio is disabled or has default SSID
 			r_disabled="$(uci -q get "wireless.${radio}.disabled")"
 			iface="default_${radio}"
 			cur_ssid="$(uci -q get "wireless.${iface}.ssid")"
@@ -37,7 +31,7 @@ if [ ! -f /etc/usbtether-wifi-configured ]; then
 					uci set "wireless.${iface}.disabled=0"
 					uci set "wireless.${iface}.ssid=${default_ssid}"
 					uci set "wireless.${iface}.encryption=psk2"
-					uci set "wireless.${iface}.key=12345678"
+					uci set "wireless.${iface}.key=qyan1234"
 					uci set "wireless.${iface}.network=lan"
 					uci set "wireless.${iface}.mode=ap"
 				fi
@@ -48,7 +42,7 @@ if [ ! -f /etc/usbtether-wifi-configured ]; then
 		if [ "$changed" = "1" ]; then
 			uci commit wireless
 			/sbin/wifi reload
-			logger -t usbtether "Auto-enabled default Wi-Fi (MiRouter3G-2.4G / MiRouter3G-5G)"
+			logger -t usbtether "Auto-enabled default Wi-Fi SSID 'Qyan'"
 		fi
 		touch /etc/usbtether-wifi-configured
 	fi
