@@ -1,0 +1,117 @@
+name: Build KernelSU Module (USB Tether No-Charge)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ksu-usb-tether-nocharge/**"
+      - ".github/workflows/build-ksu-module.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ksu:
+    name: Package USB Tether No-Charge (KernelSU ZIP)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate scripts and package flashable KernelSU ZIP
+        id: pkg
+        run: |
+          set -euo pipefail
+          MOD_DIR="${GITHUB_WORKSPACE}/ksu-usb-tether-nocharge"
+          VERSION="$(awk -F= '/^version=/{print $2}' "${MOD_DIR}/module.prop" | tr -d '\r\n')"
+          ZIP_NAME="usb-tether-nocharge-${VERSION}-ksu.zip"
+          OUT_DIR="${GITHUB_WORKSPACE}/dist-ksu"
+          mkdir -p "${OUT_DIR}"
+
+          for f in \
+            customize.sh \
+            service.sh \
+            action.sh \
+            uninstall.sh \
+            bin/tether_nocharge.sh \
+            bin/daemon.sh \
+            system/bin/tethernocharge; do
+            chmod 755 "${MOD_DIR}/${f}"
+            sh -n "${MOD_DIR}/${f}"
+          done
+
+          python3 - "${MOD_DIR}" "${OUT_DIR}/${ZIP_NAME}" <<'PY'
+          import pathlib, sys, zipfile
+
+          mod_dir = pathlib.Path(sys.argv[1])
+          zip_path = pathlib.Path(sys.argv[2])
+
+          with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for path in sorted(mod_dir.rglob("*")):
+                  if path.is_dir() or path.name == "README.md":
+                      continue
+                  rel = path.relative_to(mod_dir).as_posix()
+                  info = zipfile.ZipInfo(rel)
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  mode = path.stat().st_mode & 0o777
+                  info.external_attr = (mode << 16)
+                  zf.writestr(info, path.read_bytes())
+
+          print(f"Created {zip_path} ({zip_path.stat().st_size} bytes)")
+          PY
+
+          cd "${OUT_DIR}"
+          sha256sum "${ZIP_NAME}" > sha256sums.txt
+          cat sha256sums.txt
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload KernelSU module artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: usb-tether-nocharge-${{ steps.pkg.outputs.version }}-ksu
+          path: dist-ksu/*
+          retention-days: 90
+
+      - name: Publish KernelSU Module GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MOD_VER: ${{ steps.pkg.outputs.version }}
+          ZIP_NAME: ${{ steps.pkg.outputs.zip_name }}
+        run: |
+          set -euo pipefail
+          TAG="ksu-usb-tether-nocharge-${MOD_VER}"
+          SHA_TEXT="$(cat "${GITHUB_WORKSPACE}/dist-ksu/sha256sums.txt")"
+
+          cat > /tmp/ksu_notes.md <<EOF
+          Module flash qua **KernelSU / APatch / Magisk** giúp điện thoại tự động **ngắt sạc khi bật chế độ USB Tethering** (chỉ chia sẻ kết nối mạng, giữ mát & bảo vệ pin), tự mở lại sạc ngay khi tắt USB Tethering hoặc rút cáp.
+
+          ### Điểm nổi bật
+          - **Tối ưu OPPO Find X6 Pro / ColorOS 15 (\`oplus_chg\`) & tương thích mọi Android**: ưu tiên dùng \`/sys/class/oplus_chg/battery/mmi_charging_enable\` (ngắt sạc thuần túy, **không bao giờ làm đứt kết nối mạng USB \`ncm0\`/\`rndis0\`**), tự fallback sang \`input_suspend\` / \`charging_enabled\` / \`charge_behaviour\`.
+          - **Bảo vệ pin yếu**: mặc định tự mở sạc tạm khi pin **≤ 15%** để không sập nguồn, và tự ngắt sạc lại khi đạt **≥ 25%** (tùy chỉnh hoặc tắt trong WebUI).
+          - **WebUI tích hợp sẵn trong KernelSU**: mở trực tiếp trong KernelSU Manager để xem trạng thái USB Tethering, % pin, nhiệt độ, dòng mA, node sạc và bật/tắt 1 chạm.
+          - **Tự khôi phục an toàn**: tự mở lại sạc bình thường khi tắt USB Tethering, tắt module hoặc gỡ module.
+
+          ### SHA256
+          \`\`\`
+          ${SHA_TEXT}
+          \`\`\`
+          EOF
+          sed -i 's/^          //' /tmp/ksu_notes.md
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${GITHUB_WORKSPACE}/dist-ksu/"* --clobber
+            gh release edit "${TAG}" \
+              --title "KernelSU Module: USB Tether No-Charge ${MOD_VER} (ColorOS 15 & Universal)" \
+              --notes-file /tmp/ksu_notes.md \
+              --latest=false
+          else
+            gh release create "${TAG}" "${GITHUB_WORKSPACE}/dist-ksu/"* \
+              --latest=false \
+              --title "KernelSU Module: USB Tether No-Charge ${MOD_VER} (ColorOS 15 & Universal)" \
+              --notes-file /tmp/ksu_notes.md
+          fi
