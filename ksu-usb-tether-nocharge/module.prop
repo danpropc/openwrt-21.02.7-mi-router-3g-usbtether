@@ -1,0 +1,6 @@
+id=usb_tether_nocharge
+name=USB Tether No-Charge (ColorOS 15 & Universal)
+version=v1.0.0
+versionCode=100
+author=Qyan
+description=Tự động ngắt sạc khi bật USB Tethering (chỉ chia sẻ mạng, giữ mát & bảo vệ pin), tự mở lại sạc khi tắt USB Tethering hoặc pin yếu. Hỗ trợ WebUI KernelSU.

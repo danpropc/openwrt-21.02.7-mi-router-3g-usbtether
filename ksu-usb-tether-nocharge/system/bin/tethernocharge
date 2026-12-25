@@ -1,0 +1,7 @@
+#!/system/bin/sh
+MODDIR="/data/adb/modules/usb_tether_nocharge"
+if [ ! -f "$MODDIR/bin/tether_nocharge.sh" ]; then
+	echo "USB Tether No-Charge module not found at $MODDIR" >&2
+	exit 1
+fi
+exec sh "$MODDIR/bin/tether_nocharge.sh" "$@"

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>USB Tether No-Charge</title>
+<style>
+:root {
+	--bg: #0f172a;
+	--card: #1e293b;
+	--border: rgba(148, 163, 184, 0.18);
+	--text: #f1f5f9;
+	--muted: #94a3b8;
+	--primary: #6366f1;
+	--ok: #10b981;
+	--warn: #f59e0b;
+	--danger: #ef4444;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+	margin: 0;
+	padding: 16px 14px 36px;
+	background: var(--bg);
+	color: var(--text);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 560px; margin: 0 auto; }
+.card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	padding: 16px;
+	margin-bottom: 14px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+h1 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+.sub { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+.switch {
+	display: inline-flex;
+	align-items: center;
+	cursor: pointer;
+	user-select: none;
+}
+.switch input { display: none; }
+.track {
+	width: 52px;
+	height: 28px;
+	background: #475569;
+	border-radius: 999px;
+	position: relative;
+	transition: background 0.2s;
+}
+.track::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #fff;
+	transition: transform 0.2s;
+}
+.switch input:checked + .track { background: var(--primary); }
+.switch input:checked + .track::after { transform: translateX(24px); }
+.grid {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 10px;
+	margin-top: 14px;
+}
+.stat {
+	background: rgba(15, 23, 42, 0.55);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	padding: 12px;
+}
+.stat-lbl { font-size: 0.76rem; color: var(--muted); }
+.stat-val { font-size: 1.05rem; font-weight: 800; margin-top: 4px; word-break: break-word; }
+.badge {
+	display: inline-block;
+	padding: 3px 9px;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+.b-ok { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+.b-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.b-off { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+.node-box {
+	margin-top: 10px;
+	padding: 9px 11px;
+	border-radius: 10px;
+	background: rgba(15, 23, 42, 0.55);
+	font-family: ui-monospace, Menlo, Consolas, monospace;
+	font-size: 0.75rem;
+	color: #a5b4fc;
+	word-break: break-all;
+}
+.field { margin-top: 14px; }
+.field-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 0.86rem;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+input[type="range"] {
+	width: 100%;
+	accent-color: var(--primary);
+	height: 6px;
+}
+.seg {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+	margin-top: 6px;
+}
+.seg button {
+	border: 1px solid var(--border);
+	background: rgba(15, 23, 42, 0.45);
+	color: var(--text);
+	padding: 8px;
+	border-radius: 10px;
+	font-weight: 700;
+	font-size: 0.84rem;
+	cursor: pointer;
+}
+.seg button.active {
+	background: var(--primary);
+	border-color: var(--primary);
+	color: #fff;
+}
+.btn-row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	margin-top: 14px;
+}
+.btn {
+	flex: 1 1 130px;
+	border: none;
+	border-radius: 10px;
+	padding: 10px 12px;
+	font-size: 0.86rem;
+	font-weight: 700;
+	cursor: pointer;
+	color: #fff;
+}
+.btn-primary { background: var(--primary); }
+.btn-ok { background: var(--ok); }
+.btn-ghost { background: rgba(148, 163, 184, 0.2); color: var(--text); }
+pre.log {
+	margin: 10px 0 0;
+	padding: 10px;
+	border-radius: 10px;
+	background: rgba(15, 23, 42, 0.7);
+	color: #cbd5e1;
+	font-size: 0.74rem;
+	line-height: 1.45;
+	max-height: 200px;
+	overflow-y: auto;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.toast {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	transform: translateX(-50%) translateY(16px);
+	background: #334155;
+	color: #fff;
+	padding: 10px 16px;
+	border-radius: 999px;
+	font-size: 0.84rem;
+	font-weight: 600;
+	opacity: 0;
+	pointer-events: none;
+	transition: all 0.22s;
+	z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+	<div class="card">
+		<div class="header">
+			<div>
+				<h1>🔌 USB Tether No-Charge</h1>
+				<div class="sub">Ngắt sạc tự động khi chia sẻ mạng qua USB (giữ nguyên dữ liệu mạng)</div>
+			</div>
+			<label class="switch">
+				<input type="checkbox" id="sw-enabled" checked>
+				<span class="track"></span>
+			</label>
+		</div>
+
+		<div class="grid">
+			<div class="stat">
+				<div class="stat-lbl">USB Tethering</div>
+				<div class="stat-val" id="st-tether"><span class="badge b-off">Đang kiểm tra...</span></div>
+			</div>
+			<div class="stat">
+				<div class="stat-lbl">Trạng thái Sạc</div>
+				<div class="stat-val" id="st-charge"><span class="badge b-off">...</span></div>
+			</div>
+			<div class="stat">
+				<div class="stat-lbl">Pin &amp; Nhiệt độ</div>
+				<div class="stat-val" id="st-batt">--% • --°C</div>
+			</div>
+			<div class="stat">
+				<div class="stat-lbl">Dòng pin &amp; Daemon</div>
+				<div class="stat-val" id="st-curr">-- mA</div>
+			</div>
+		</div>
+
+		<div class="node-box" id="st-node">Node sạc: Đang phát hiện...</div>
+
+		<div class="btn-row">
+			<button type="button" class="btn btn-primary" id="btn-refresh">🔄 Làm mới</button>
+			<button type="button" class="btn btn-ok" id="btn-restore">⚡ Mở lại sạc ngay</button>
+		</div>
+	</div>
+
+	<div class="card">
+		<h1>🛡 Bảo vệ pin yếu &amp; Tùy chỉnh</h1>
+		<div class="sub">Khi pin tụt xuống mức tối thiểu, module tự mở sạc để tránh sập nguồn rồi ngắt sạc lại khi đạt ngưỡng an toàn.</div>
+
+		<div class="field">
+			<div class="field-top">
+				<span>Tự mở sạc khi pin ≤ (đặt 0% để tắt bảo vệ)</span>
+				<span id="lbl-min">15%</span>
+			</div>
+			<input type="range" id="rng-min" min="0" max="60" step="1" value="15">
+		</div>
+
+		<div class="field">
+			<div class="field-top">
+				<span>Ngắt sạc trở lại khi pin đạt ≥</span>
+				<span id="lbl-resume">25%</span>
+			</div>
+			<input type="range" id="rng-resume" min="10" max="90" step="1" value="25">
+		</div>
+
+		<div class="field">
+			<div class="field-top"><span>Chu kỳ kiểm tra nền</span></div>
+			<div class="seg" id="seg-poll">
+				<button type="button" data-sec="2">2 giây</button>
+				<button type="button" data-sec="3" class="active">3 giây</button>
+				<button type="button" data-sec="5">5 giây</button>
+			</div>
+		</div>
+
+		<div class="btn-row">
+			<button type="button" class="btn btn-primary" id="btn-save">💾 Lưu &amp; Áp dụng</button>
+		</div>
+	</div>
+
+	<div class="card">
+		<div class="header">
+			<div>
+				<h1>📋 Nhật ký hoạt động</h1>
+			</div>
+			<button type="button" class="btn btn-ghost" id="btn-clear-log" style="flex:0 0 auto; padding:6px 12px;">Xóa log</button>
+		</div>
+		<pre class="log" id="log-box">Đang tải nhật ký...</pre>
+	</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+	'use strict';
+	var cbSeq = 0;
+	var pollSec = 3;
+	var CLI = 'sh /data/adb/modules/usb_tether_nocharge/bin/tether_nocharge.sh';
+
+	function showToast(msg) {
+		if (typeof window.ksu !== 'undefined' && typeof window.ksu.toast === 'function') {
+			try { window.ksu.toast(String(msg)); } catch (_) {}
+		}
+		var el = document.getElementById('toast');
+		el.textContent = msg;
+		el.classList.add('show');
+		clearTimeout(el._t);
+		el._t = setTimeout(function () { el.classList.remove('show'); }, 2500);
+	}
+
+	function exec(cmd) {
+		if (typeof window.ksu === 'undefined' || typeof window.ksu.exec !== 'function') {
+			return Promise.resolve({ errno: 1, stdout: '', stderr: 'Chỉ chạy trong KernelSU WebUI' });
+		}
+		return new Promise(function (resolve) {
+			var cbName = '__utnc_cb_' + Date.now() + '_' + (++cbSeq);
+			window[cbName] = function (errno, stdout, stderr) {
+				try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+				resolve({ errno: Number(errno) || 0, stdout: String(stdout || ''), stderr: String(stderr || '') });
+			};
+			try {
+				window.ksu.exec(cmd, '{}', cbName);
+			} catch (e) {
+				resolve({ errno: 1, stdout: '', stderr: String(e) });
+			}
+		});
+	}
+
+	function setPollUI(sec) {
+		pollSec = sec;
+		document.querySelectorAll('#seg-poll button').forEach(function (b) {
+			b.classList.toggle('active', Number(b.getAttribute('data-sec')) === sec);
+		});
+	}
+
+	function renderStatus(d) {
+		document.getElementById('sw-enabled').checked = !!d.enabled;
+
+		var elTether = document.getElementById('st-tether');
+		if (d.tether_active) {
+			elTether.innerHTML = '<span class="badge b-ok">● ĐANG BẬT (' + (d.tether_iface || 'USB') + ')</span>';
+		} else {
+			elTether.innerHTML = '<span class="badge b-off">○ Chưa bật</span>';
+		}
+
+		var elCharge = document.getElementById('st-charge');
+		if (d.charge_paused) {
+			elCharge.innerHTML = '<span class="badge b-ok">🛑 ĐÃ NGẮT SẠC</span>';
+		} else if (d.low_batt_latch) {
+			elCharge.innerHTML = '<span class="badge b-warn">🔋 Đang sạc bảo vệ pin</span>';
+		} else {
+			elCharge.innerHTML = '<span class="badge b-off">⚡ Sạc bình thường</span>';
+		}
+
+		document.getElementById('st-batt').textContent = d.battery_pct + '% • ' + d.battery_temp_c + '°C';
+		document.getElementById('st-curr').textContent = d.battery_ma + ' mA • ' + (d.daemon_running ? 'Daemon ON' : 'Daemon OFF');
+		document.getElementById('st-node').textContent = 'Node: ' + (d.charge_node || 'Không phát hiện thấy');
+
+		document.getElementById('rng-min').value = d.min_battery;
+		document.getElementById('lbl-min').textContent = d.min_battery === 0 ? 'Tắt (0%)' : (d.min_battery + '%');
+		document.getElementById('rng-resume').value = d.resume_stop_battery;
+		document.getElementById('lbl-resume').textContent = d.resume_stop_battery + '%';
+		setPollUI(d.poll_interval || 3);
+	}
+
+	function refreshAll(silent) {
+		exec(CLI + ' status').then(function (r) {
+			try {
+				var d = JSON.parse(r.stdout.trim());
+				if (d && d.ok) renderStatus(d);
+				if (!silent) showToast('Đã cập nhật trạng thái');
+			} catch (_) {
+				if (!silent) showToast('Không đọc được trạng thái từ module');
+			}
+		});
+		exec(CLI + ' logs').then(function (r) {
+			document.getElementById('log-box').textContent = r.stdout.trim() || 'Chưa có nhật ký.';
+		});
+	}
+
+	function saveConfig() {
+		var en = document.getElementById('sw-enabled').checked ? 1 : 0;
+		var minB = Number(document.getElementById('rng-min').value);
+		var resB = Number(document.getElementById('rng-resume').value);
+		if (minB > 0 && resB <= minB) {
+			resB = Math.min(95, minB + 5);
+			document.getElementById('rng-resume').value = resB;
+			document.getElementById('lbl-resume').textContent = resB + '%';
+		}
+		exec(CLI + ' set-config ' + en + ' ' + pollSec + ' ' + minB + ' ' + resB).then(function (r) {
+			try {
+				var d = JSON.parse(r.stdout.trim());
+				if (d && d.ok) {
+					renderStatus(d);
+					showToast('Đã lưu & áp dụng cấu hình!');
+					refreshAll(true);
+					return;
+				}
+			} catch (_) {}
+			showToast('Lỗi khi lưu cấu hình');
+		});
+	}
+
+	document.getElementById('rng-min').addEventListener('input', function () {
+		var v = Number(this.value);
+		document.getElementById('lbl-min').textContent = v === 0 ? 'Tắt (0%)' : (v + '%');
+	});
+	document.getElementById('rng-resume').addEventListener('input', function () {
+		document.getElementById('lbl-resume').textContent = this.value + '%';
+	});
+	document.getElementById('seg-poll').addEventListener('click', function (e) {
+		var b = e.target.closest('button[data-sec]');
+		if (b) setPollUI(Number(b.getAttribute('data-sec')));
+	});
+	document.getElementById('sw-enabled').addEventListener('change', saveConfig);
+	document.getElementById('btn-save').addEventListener('click', saveConfig);
+	document.getElementById('btn-refresh').addEventListener('click', function () {
+		exec(CLI + ' apply').then(function () { refreshAll(false); });
+	});
+	document.getElementById('btn-restore').addEventListener('click', function () {
+		exec(CLI + ' set-config 0 ' + pollSec + ' ' + document.getElementById('rng-min').value + ' ' + document.getElementById('rng-resume').value)
+			.then(function () { showToast('Đã tạm tắt module & mở lại sạc!'); refreshAll(true); });
+	});
+	document.getElementById('btn-clear-log').addEventListener('click', function () {
+		exec(CLI + ' clear-logs').then(function () { showToast('Đã xóa nhật ký'); refreshAll(true); });
+	});
+
+	refreshAll(true);
+})();
+</script>
+</body>
+</html>
